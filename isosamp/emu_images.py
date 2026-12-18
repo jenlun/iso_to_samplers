@@ -67,7 +67,7 @@ def _flush(n: int, batch: list[dict], img_dir: Path, max_mb: int) -> Path:
         f.unlink()
         for side in (f.with_suffix(".log"),):
             if side.exists():
-                side.replace(img_dir / "logs" / f"{f.parent.name} - {side.name}")
+                shutil.move(side, img_dir / "logs" / f"{f.parent.name} - {side.name}")
     print(f"== {path.name}: {len(meta['discs'])} discs, {len(meta['rows'])} banks, {size} MB, "
           f"verified ({time.time() - t:.0f}s)", flush=True)
     return path
