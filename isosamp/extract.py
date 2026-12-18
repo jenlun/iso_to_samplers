@@ -1,0 +1,130 @@
+"""Source units -> mpc2emu's common model (Bank / Preset / SampleData).
+
+Akai volumes go through mpc2emu's S1000/S3000 program reader, EIII and E4B
+banks through its EIII and E4B parsers. Several units can be gathered into one
+Bank: sample names are kept unique across it (16 characters, the E4B limit)."""
+from __future__ import annotations
+
+import contextlib
+import io
+import os
+import tempfile
+
+from . import env  # noqa: F401
+from .catalog import Disc, Unit
+from models.common import Bank  # noqa: E402
+from parsers.akai_s3000_parser import build_preset_from_program, parse_program_bytes  # noqa: E402
+
+NAME_LEN = 16
+
+
+@contextlib.contextmanager
+def quiet(log: list[str] | None = None):
+    """mpc2emu reports on stdout; keep its warnings, drop the rest."""
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        yield
+    if log is not None:
+        log += [l.strip() for l in buf.getvalue().splitlines()
+                if "WARN" in l.upper() or "⚠" in l]
+
+
+def _unique(name: str, taken: set[str]) -> str:
+    base = name[:NAME_LEN]
+    n = 2
+    while base in taken:
+        suf = f"~{n}"
+        base = name[:NAME_LEN - len(suf)] + suf
+        n += 1
+    taken.add(base)
+    return base
+
+
+def add_akai_volume(disc: Disc, unit: Unit, bank: Bank, log: list[str]) -> int:
+    """Append a volume's programs (and the samples they use) to `bank`.
+    Sample names resolve within the volume, as on the sampler."""
+    vol = disc.volume
+    smap: dict[str, bytes] = {}
+    progs = []
+    for e in vol.list(unit.ref):
+        role = e.meta.get("role")
+        if role == "sample":
+            smap[e.meta["akai_name"].strip().upper()] = vol.read(e)
+        elif role == "program":
+            progs.append((e.name, vol.read(e), e.meta.get("akai_type")))
+
+    def load(name: str):
+        return smap.get(name.strip().upper())
+
+    from vinsamlib.banks import akai as vs_akai
+    cache: dict = {}
+    taken = {s.name for s in bank.samples}
+    n = 0
+    with quiet(log):
+        for fname, raw, ftype in progs:
+            prog = parse_program_bytes(raw, fallback_name=fname.rsplit(".", 1)[0],
+                                       s3000=vs_akai.generation_of_ftype(ftype))
+            if prog is None:
+                log.append(f"{unit.key}: unreadable program {fname}")
+                continue
+            missing: set = set()
+            preset = build_preset_from_program(prog, load, bank,
+                                               fallback_name=fname.rsplit(".", 1)[0],
+                                               cache=cache, taken=taken, quiet=True,
+                                               missing_out=missing)
+            if missing:
+                log.append(f"{unit.key}/{fname}: {len(missing)} sample(s) not on the volume")
+            if preset is None:
+                log.append(f"{unit.key}/{fname}: no keygroup has a sample")
+                continue
+            preset.source = unit.key  # where it came from, for the report
+            bank.presets.append(preset)
+            n += 1
+    return n
+
+
+def parse_emu_unit(disc: Disc, unit: Unit, log: list[str]) -> Bank:
+    """An E4B or EIII bank off an EMU3 disc, parsed by mpc2emu."""
+    from parsers.e4b_parser import parse_e4b
+    from parsers.eiii_parser import parse_eiii
+    data = disc.read(unit)
+    fd, tmp = tempfile.mkstemp(suffix=".e4b" if unit.kind == "e4b" else ".eiii")
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(data)
+        with quiet(log):
+            b = parse_e4b(tmp) if unit.kind == "e4b" else parse_eiii(tmp)
+    finally:
+        os.unlink(tmp)
+    for p in b.presets:
+        p.source = unit.key
+    return b
+
+
+def merge_into(bank: Bank, other: Bank) -> None:
+    """Add `other`'s presets and samples to `bank`, renaming clashing samples."""
+    taken = {s.name for s in bank.samples}
+    rename = {}
+    for s in other.samples:
+        new = _unique(s.name, taken)
+        if new != s.name:
+            rename[s.name] = new
+            s.name = new
+        bank.samples.append(s)
+    for p in other.presets:
+        for v in p.voices:
+            for z in v.zones:
+                z.sample_name = rename.get(z.sample_name, z.sample_name)
+        bank.presets.append(p)
+
+
+def units_bank(disc: Disc, units: list[Unit], name: str, log: list[str]) -> Bank:
+    bank = Bank(name=name[:NAME_LEN])
+    for u in units:
+        if u.kind == "akai":
+            add_akai_volume(disc, u, bank, log)
+        else:
+            merge_into(bank, parse_emu_unit(disc, u, log))
+    for i, p in enumerate(bank.presets):
+        p.program_number = i % 128
+    return bank

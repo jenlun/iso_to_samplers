@@ -1,0 +1,20 @@
+[project]
+name = "isosamp"
+version = "0.1.0"
+description = "Reorganise Akai S1000/S3000 and E-mu sample CDs into E6400 Ultra and S6000 hard-disk images"
+requires-python = ">=3.11"
+license = "GPL-2.0-or-later"
+dependencies = ["numpy>=1.26", "sfm2samp"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[project.scripts]
+isosamp = "isosamp.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["isosamp*"]

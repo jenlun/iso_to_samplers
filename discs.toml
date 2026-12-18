@@ -1,0 +1,144 @@
+# How each sample CD is reorganised.
+#
+#   iso    file name in the library folder (--library, default ./references)
+#   name   long name: the disc's folder on the Akai S6000 disk
+#   short  E-mu folder name (16 characters at most)
+#   merge  E-mu output: pack a group's volumes/banks into as few banks as fit
+#          under --bank-mb (default true). false keeps every source bank as is.
+#   groups [name, regex] rules, tried in order against each unit's key:
+#          "A/3001 G.PF 2" for an Akai volume (partition/volume),
+#          "Folder/Bank" for an E-mu bank. The first match wins; a unit that
+#          matches nothing goes to a group named after its partition/folder.
+#          Group names become E-mu bank names, so keep them to 13 characters
+#          (a split group gets " 2", " 3"... appended).
+#   skip   regex of units to leave out.
+#
+# Run `isosamp scan` after editing to see the result.
+
+# ── Akai S1000/S3000 CDs ────────────────────────────────────────────────────
+
+[[disc]]
+iso = "Akai CD-ROM Sound Library Volume 1.iso"
+name = "Akai Library 1"
+short = "Akai Lib 1"
+groups = [
+  ["Pianos+Keys", "^A/"],
+  ["Strings", "^B/"],
+  ["Brass+Winds", "^C/"],
+  ["Drum Kits", "^D/"],
+  ["Percussion", "^E/"],
+  ["Guitar+Bass", "^F/"],
+  ["Choirs", "^G/(3078|3099|3117|3127|3128|POP CHO)"],
+  ["Organs", "^G/"],
+  ["Synths", "^H/"],
+  ["Style Sets", "^I/"],
+  ["Synth Sets", "^[JK]/"],
+  ["Sound FX", "^L/"],
+  ["World+Misc", "^M/"],
+]
+
+[[disc]]
+iso = "Akai CD-ROM Sound Library Volume 2.iso"
+name = "Akai Library 2"
+short = "Akai Lib 2"
+groups = [
+  ["Pianos", "^A/"],
+  ["Strings", "^B/"],
+  ["Brass+Winds", "^C/"],
+  ["Drum Kits", "^D/"],
+  ["Percussion", "^E/"],
+  ["Bass", "^F/(1012|1013|1020|1021|1029|1047|1107|1113|1132|1135|SH1106|SH1107|SH1114)"],
+  ["Guitars", "^F/"],
+  ["Choirs", "^G/"],
+  ["Organs+Keys", "^H/"],
+  ["Synths", "^I/"],
+  ["Harp+Orch", "^J/"],
+  ["Style Sets", "^K/"],
+  ["Synth Sets", "^L/"],
+  ["Sound FX", "^M/"],
+]
+
+[[disc]]
+iso = "AKAI Advance Orchestra Upgrade 97 Vol.1.iso"
+name = "Advance Orchestra Upgrade 97"
+short = "AdvOrch Upg97"
+groups = [
+  ["Violins", "^A/"],
+  ["Violas", "^B/"],
+  ["Celli", "^C/"],
+  ["Basses", "^D/"],
+  ["Violins Big", "^[EF]/"],
+  ["Violas Big", "^[GH]/"],
+]
+
+[[disc]]
+iso = "Best Service - Peter Siedleczek's Advance Orchestra (DISC 1) - String.Ensembles.iso"
+name = "Advance Orchestra 1 Strings"
+short = "AdvOrch Str"
+groups = [
+  ["Lite Strings", "^./\\d\\d (VI|VA|CL|BA)\\."],
+  ["Violins", "^./\\d\\d VI "],
+  ["Violas", "^./\\d\\d VA "],
+  ["Celli", "^./\\d\\d CL "],
+  ["Basses", "^./\\d\\d BA "],
+]
+
+[[disc]]
+iso = "Best Service - Housemaster.iso"
+name = "Housemaster"
+short = "Housemaster"
+groups = [
+  ["Vocals", "^A/0[1-4]"],
+  ["Basses", "^A/0[56]"],
+  ["Synths+Keys", "^B/0[1-7]"],
+  ["Drums", "^B/"],
+  ["Loops", "^[C-I]/"],
+]
+
+[[disc]]
+iso = "AMG - Gota Yashiki Groove Activator AKAI.iso"
+name = "Gota Groove Activator"
+short = "Gota Grooves"
+groups = [
+  ["Kit", "GOTA (KIK|TOMS|HATS|CYMBALS)|DOWN KIT"],
+  ["Grooves", "."],
+]
+
+# ── E-mu CDs (EOS E4B and Emulator III banks on an EMU3 disc) ───────────────
+
+[[disc]]
+iso = "Producer Series Vol. 1 - Studio Essentials.iso"
+name = "E-mu Studio Essentials"
+short = "Studio Essntl"
+# Folders are kept as groups; the many one-preset banks merge into a few.
+
+[[disc]]
+iso = "Producer Series Vol. 8 - Platinum Phatt (CD 1).iso"
+name = "E-mu Platinum Phatt 1"
+short = "PlatinumPhatt1"
+merge = false
+groups = [["Platinum Phatt", "^PlatinumPhattCD1/"]]
+
+[[disc]]
+iso = "Vol. 1 - Emulator Standards.iso"
+name = "Emulator Standards"
+short = "EmuStandards"
+skip = "E-mu Banks 1-44"
+groups = [
+  ["Strings", "Arco|Violin|Strings"],
+  ["Brass", "Brass|Horns|Trombone|Trumpet"],
+  ["Combos", "Dance Club|Sinfonia|OrchestralComp|Rock Party"],
+  ["Drums+Perc", "Cymbal|Gong|Kyodai|Latin|Steel|Drums|Vibes"],
+  ["Choirs", "Choir|Ahs|Oohs"],
+  ["Guitar+Bass", "Guitar|Bass"],
+  ["Synths+FX", "Sound FX|Synth"],
+  ["Keys+Winds", "Piano|Organ|Flautas|Sax"],
+]
+
+[[disc]]
+iso = "Vol. 7 - E-mu Classics.iso"
+name = "E-mu Classics"
+short = "E-mu Classics"
+merge = false
+skip = "EmuClassic$"
+groups = [["E-mu Classics", "."]]

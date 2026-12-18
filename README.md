@@ -1,0 +1,124 @@
+# isosamp
+
+Reorganises sample CDs (ISO images) into hard-disk images for two samplers:
+
+- **E-mu E6400 Ultra** (any EOS): E4B banks on EMU-fs SCSI disk images, or one FAT disk for EOS 4.7+.
+- **Akai S6000** (and S5000): `.AKP` programs and WAVs on FAT16 SCSI disk images.
+
+The images are for ZuluSCSI / SCSI2SD. Both samplers get every disc. Akai CDs are converted to E-mu banks, and E-mu CDs are converted to Akai programs.
+
+It reads:
+
+| Source | Example | Read by |
+|---|---|---|
+| Akai S1000/S3000 CD-ROMs | Akai Sound Library, Advance Orchestra, Housemaster | VinSamLib (disc) + mpc2emu (programs) |
+| E-mu EOS CDs (E4B banks on EMU3) | Producer Series | VinSamLib |
+| Emulator III CDs (EIII banks on EMU3) | Emulator Standards, E-mu Classics | VinSamLib (disc) + mpc2emu (banks) |
+
+> This is an unofficial tool. No audio is included, so you need your own discs. Back up your media before using images on hardware.
+
+## Why
+
+An Akai library CD is hundreds of floppy-sized volumes with 12-character names, spread over partitions A–M. On the sampler you pick a partition, then a volume, then a program. isosamp groups each disc **by category**, so you browse folders like these:
+
+```
+Akai S6000:  Akai Library 1/Strings/<program>.AKP
+E-mu:        folder "Akai Lib 1", bank "Strings"   (all the string volumes' programs as presets)
+```
+
+## Install
+
+```
+python3 -m venv .venv && .venv/bin/pip install -e ../sfm_to_samplers -e '.[dev]'
+```
+
+It needs these checkouts next to this folder:
+- [mpc2emu](https://github.com/lentferj/mpc2emu) and [VinSamLib](https://github.com/lentferj/VinSamLib) (or set `ISOSAMP_MPC2EMU` / `ISOSAMP_VINSAMLIB`);
+- `../sfm_to_samplers`, whose AKP writer, WAV writer and image builders are reused.
+
+## Use
+
+```
+isosamp scan                  # how each disc will be grouped (-v lists every volume)
+isosamp build                 # E-mu banks + Akai programs + images -> out/
+isosamp build emu --emu-fat   # E-mu only, and also one FAT disk for EOS 4.7+
+isosamp verify                # read everything back and check it
+isosamp --disc "Library 1" build akai   # just one disc
+```
+
+ISOs are read from `references/` (change it with `--library`).
+
+`build` writes:
+
+```
+out/emu/<folder>/<bank>.E4B          (+ <bank>.log with conversion warnings)
+out/akai/<disc>/<group>/*.AKP *.WAV
+out/images/emu/HD1_ISO.hda           EMU-fs, up to 4 GB each (--emu-disk-mb)
+out/images/emu-fat/HD1_ISO.hda       with --emu-fat
+out/images/akai/HDn_ISO.hda          FAT16, up to 2 GB each
+out/emu_report.csv, out/akai_report.csv, out/akai_logs/
+```
+
+On the ZuluSCSI card, rename an image to `HD<ID>_512.hda`.
+
+## Adding discs: `discs.toml`
+
+Each disc is one `[[disc]]` entry with these fields:
+- a long name (the Akai folder);
+- a short name (the E-mu folder, 16 characters at most);
+- `groups`: `[name, regex]` rules matched against each unit's key, which is `A/3001 G.PF 2` for an Akai volume and `Folder/Bank` for an E-mu bank.
+
+A unit that matches no rule is grouped by its partition or folder. `scan` warns about ISOs in the library that are not in the file yet. A new disc works with just `iso`, `name` and `short`, grouped by partition, and rules can be added later.
+
+- `merge = false` keeps a disc's E-mu banks one for one. Use it for discs whose banks are already sensible units.
+- `skip` leaves units out, such as info banks.
+
+Group names become E-mu bank names. A group that would go over `--bank-mb` (default 96 MiB), 1000 presets or 999 samples is split into "Strings 1", "Strings 2" and so on, in disc order.
+
+## How it converts
+
+**E-mu output**
+- **Akai and EIII sources** go through mpc2emu's common model and `write_e4b`. The Akai and EIII parameter mappings are mpc2emu's, measured on an E4XT and an S3000XL.
+- **E4B sources are never re-encoded.** A bank that stays whole is copied byte for byte. Merged banks are put together by VinSamLib's assembler, which copies preset and sample chunks verbatim.
+
+**Akai output** (every source goes through the common model)
+- Each preset becomes one program. A voice's zones are grouped by key range into keygroups of up to 4 velocity zones.
+- Each keygroup carries the voice's amp envelope, its low-pass cutoff and resonance, and the zones' tuning, pan and level.
+- The root and loop go in each WAV's `smpl` chunk. A WAV is rooted at the key most of its zones use. A zone more than 36 semitones from that gets its own copy, which only happens in drum maps.
+- A program with more than 99 keygroups is split.
+- Keys below 21 are dropped (that is the S6000's range).
+- Sample names are unique across the whole Akai output, so programs from different folders can be in memory together.
+
+What the Akai side does **not** carry yet:
+- LFOs, modulation routings, velocity→filter and key→envelope. The program velocity sensitivity is a fixed default.
+- E-mu filter types other than low-pass.
+
+The E-mu side carries most of these through mpc2emu.
+
+## Hardware status
+
+Nothing here has been loaded on an E6400 Ultra or an S6000 yet.
+
+| | |
+|---|---|
+| E4B from Akai/EIII | mpc2emu's writer, hardware-verified on an E4XT |
+| E4B copied/merged | Source bytes unchanged / VinSamLib assembler |
+| EMU-fs image | mpc2emu's builder (≤ 4 GB is verified on an E4XT). `verify` reads every bank back byte-identical |
+| AKP programs | sfm2samp's writer, **untested on an S6000**. Try `--gen 3` if programs are rejected |
+| Akai FAT16 image | sfm2samp's builder. `fsck_msdos` is clean and `verify` reads every file back byte-identical |
+
+## Layout
+
+```
+discs.toml          per-disc names and grouping rules
+isosamp/catalog.py  discs.toml + units on each ISO (VinSamLib)
+isosamp/plan.py     groups -> E-mu banks / Akai folders
+isosamp/extract.py  units -> mpc2emu common model
+isosamp/emu_out.py  E4B banks
+isosamp/akai_out.py AKP programs + WAVs
+isosamp/verify.py   read-back checks
+```
+
+## Licence
+
+GPL-2.0-or-later (it imports mpc2emu and VinSamLib, both GPL-2.0-or-later).
