@@ -41,26 +41,39 @@ It needs these checkouts next to this folder:
 ```
 isosamp scan                  # how each disc will be grouped (-v lists every volume)
 isosamp build                 # E-mu banks + Akai programs + images -> out/
-isosamp build emu --emu-fat   # E-mu only, and also one FAT disk for EOS 4.7+
+isosamp --images /Volumes/Media/Sounds/Hardware build emu --resume
+                              # E-mu only, images on another disk; --resume skips finished images
 isosamp verify                # read everything back and check it
 isosamp sheet                 # out/Sample CDs.pdf: printable catalogue with cover art
 isosamp --disc "Library 1" build akai   # just one disc
 ```
 
-ISOs are read from `references/` (change it with `--library`).
+Discs are read from `/Volumes/Media/Sounds/ISO` when that folder exists, otherwise from `references/`; change it with `--library`.
+
+The library folder can contain:
+- disc images (`.iso`, or `.dmg` for an E-mu disc), loose or in subfolders such as `AKAI/`, `EIII/` and `EIV/`;
+- extracted S5000/S6000 CDs, i.e. folders of `.AKP` and `.WAV` files. Their programs go through an AKP reader to become E-mu banks.
 
 `build` writes:
 
 ```
 out/emu/<folder>/<bank>.E4B          (+ <bank>.log with conversion warnings)
 out/akai/<disc>/<group>/*.AKP *.WAV
-out/images/emu/HD1_ISO.hda           EMU-fs, up to 4 GB each (--emu-disk-mb)
-out/images/emu-fat/HD1_ISO.hda       with --emu-fat
+out/images/emu/HDn_ISO.hda           EMU-fs, about 4 GB each (--emu-disk-mb)
+out/images/emu/HDn_ISO.json          which discs and banks each image holds
 out/images/akai/HDn_ISO.hda          FAT16, up to 2 GB each
 out/emu_report.csv, out/akai_report.csv, out/akai_logs/
 ```
 
 On the ZuluSCSI card, rename an image to `HD<ID>_512.hda`.
+
+### E-mu images are built in batches
+
+The whole library does not fit on one disk twice over, so `build emu` works through it one batch at a time:
+1. Banks are written to `out/work/` one disc at a time.
+2. Once the next disc would overflow the current image (`--emu-disk-mb`, default 4096), the batch becomes `HDn_ISO.hda` in the image folder.
+3. Every bank is read back from the image and compared byte for byte, and only then are the bank files deleted.
+4. `HDn_ISO.json` beside the image records what it holds. `--resume` uses these files to skip finished discs after an interruption, and `sheet` builds the catalogue from them.
 
 ## The catalogue
 
@@ -84,6 +97,8 @@ A unit that matches no rule is grouped by its partition or folder. `scan` warns 
 
 - `merge = false` keeps a disc's E-mu banks one for one. Use it for discs whose banks are already sensible units.
 - `skip` leaves units out, such as info banks.
+
+Akai discs without rules are grouped by partition. Each group is named after the word most of its volumes share ("Kick", "Snare"), or else after its first volume ("A Conga"). An E-mu disc keeps its folders as groups; a disc with a single folder uses the disc's short name. With the default `merge = "auto"`, an E-mu source bank of 8 MB or more stays a bank of its own, and smaller ones are merged.
 
 Group names become E-mu bank names. A group that would go over `--bank-mb` (default 96 MiB), 1000 presets or 999 samples is split into "Strings 1", "Strings 2" and so on, in disc order.
 

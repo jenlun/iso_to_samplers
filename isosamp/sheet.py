@@ -85,10 +85,10 @@ def akai_images(img_dir: Path) -> dict[str, str]:
 KIND = {"akai": "Akai S1000/S3000 CD", "e4b": "E-mu EOS CD", "eiii": "Emulator III CD"}
 
 
-def collect(out: Path, discs: list[Disc]) -> list[DiscPage]:
+def collect(out: Path, images: Path, discs: list[Disc]) -> list[DiscPage]:
     m = json.loads((out / "manifest.json").read_text())
-    slots = emu_slots(out / "images" / "emu")
-    akai_img = akai_images(out / "images" / "akai")
+    slots = emu_slots(images / "emu")
+    akai_img = akai_images(images / "akai")
     emu_rows = defaultdict(list)
     for r in m.get("emu", []):
         emu_rows[r["disc"]].append(r)
@@ -98,6 +98,8 @@ def collect(out: Path, discs: list[Disc]) -> list[DiscPage]:
 
     pages = []
     for d in discs:
+        if d.name not in emu_rows and d.name not in akai_rows:
+            continue                      # not built yet
         units = d.scan()
         pg = DiscPage(d, KIND[units[0].kind] if units else "", len(units))
         for g, us in d.groups().items():
@@ -280,8 +282,8 @@ def render(pages: list[DiscPage]) -> str:
             f'<style>{CSS}</style></head><body>{cover}{"".join(out)}</body></html>')
 
 
-def write_sheet(out: Path, discs: list[Disc], dest: Path) -> Path:
+def write_sheet(out: Path, images: Path, discs: list[Disc], dest: Path) -> Path:
     html_path = dest.with_suffix(".html")
-    html_path.write_text(render(collect(out, discs)), encoding="utf-8")
+    html_path.write_text(render(collect(out, images, discs)), encoding="utf-8")
     to_pdf(html_path, dest)
     return dest

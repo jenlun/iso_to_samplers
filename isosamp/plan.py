@@ -16,6 +16,7 @@ from .catalog import Disc, Unit
 EMU_NAME = 16
 MAX_PRESETS = 1000      # E4B limits
 MAX_SAMPLES = 999
+AUTO_MERGE_BELOW = 8 * 2**20   # merge = "auto": source banks smaller than this are merged
 
 
 @dataclass
@@ -67,6 +68,14 @@ def emu_plan(disc: Disc, bank_mb: int) -> list[EmuBank]:
         if not disc.merge:
             banks += [EmuBank(disc, disc.short, emu_name(u.name), [u], group) for u in units]
             continue
+        if disc.merge == "auto" and not disc.is_akai:
+            # E-mu CDs: a large source bank is already a sensible unit; only
+            # small ones (one-preset "sprint" banks and the like) are merged.
+            big = [u for u in units if u.size >= AUTO_MERGE_BELOW]
+            banks += [EmuBank(disc, disc.short, emu_name(u.name), [u], group) for u in big]
+            units = [u for u in units if u.size < AUTO_MERGE_BELOW]
+            if not units:
+                continue
         bins = _pack(disc, units, cap)
         for i, b in enumerate(bins, 1):
             name = group if len(bins) == 1 else f"{group[:EMU_NAME - 3]} {i}"
@@ -89,7 +98,7 @@ def akai_plan(disc: Disc) -> list[AkaiFolder]:
     out = []
     for group, units in groups.items():
         base = (path_name(disc.name),) + ((path_name(group),) if len(groups) > 1 else ())
-        if disc.is_akai or disc.merge:
+        if disc.is_akai or disc.merge is True:
             out.append(AkaiFolder(disc, base, units, group))
         else:
             out += [AkaiFolder(disc, base + (path_name(u.name),), [u], group) for u in units]

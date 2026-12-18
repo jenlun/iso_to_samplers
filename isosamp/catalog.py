@@ -32,7 +32,7 @@ class Disc:
     name: str
     short: str
     path: Path
-    merge: bool = True
+    merge: bool | str = "auto"     # True, False, or "auto": merge only small source banks
     rules: list[tuple[str, re.Pattern]] = field(default_factory=list)
     skip: re.Pattern | None = None
     art: Path | None = None
@@ -40,11 +40,19 @@ class Disc:
     _vol: object = None
 
     @property
+    def is_dir(self) -> bool:
+        """An already extracted S5000/S6000 CD: folders of .AKP and .WAV."""
+        return self.path.is_dir()
+
+    @property
     def is_akai(self) -> bool:
-        return isinstance(self.volume, AkaiVolume)
+        """Akai programs at the source (S1000/S3000 volumes or AKP folders)."""
+        return self.is_dir or isinstance(self.volume, AkaiVolume)
 
     @property
     def volume(self):
+        if self.is_dir:
+            return None
         if self._vol is None:
             cls = sniff(str(self.path))
             if cls not in (AkaiVolume, Emu3Volume):
@@ -63,10 +71,23 @@ class Disc:
             unit.n_presets, unit.n_samples = len(b.presets), len(b.samples)
         return unit.n_presets, unit.n_samples
 
+    def _scan_dir(self) -> list[Unit]:
+        units = []
+        for d in sorted({p.parent for p in self.path.rglob("*") if p.suffix.lower() == ".akp"}):
+            rel = d.relative_to(self.path).as_posix()
+            if rel == ".":
+                rel = self.path.name
+            files = [p for p in d.iterdir() if p.is_file()]
+            units.append(Unit(rel, d.name, "akp",
+                              sum(p.stat().st_size for p in files if p.suffix.lower() == ".wav"), d,
+                              n_presets=sum(p.suffix.lower() == ".akp" for p in files),
+                              n_samples=sum(p.suffix.lower() == ".wav" for p in files)))
+        return units
+
     def scan(self) -> list[Unit]:
         v = self.volume
-        units = []
-        for folder in v.list():
+        units = self._scan_dir() if self.is_dir else []
+        for folder in (v.list() if v else []):
             if self.is_akai:
                 ents = v.list(folder)
                 size = sum(e.size for e in ents if e.meta.get("role") == "sample")
@@ -82,10 +103,16 @@ class Disc:
                         continue
                     units.append(Unit(f"{folder.name}/{e.name}", e.name, fmt.lower(), e.size, e))
         out = []
+        auto = auto_group_names(units) if units and units[0].kind == "akai" else {}
+        if units and units[0].kind in ("e4b", "eiii"):
+            folders = {u.key.split("/")[0] for u in units}
+            if len(folders) == 1:     # one folder ("Designed by S&M.", "Default Folder")
+                auto = {folders.pop(): self.short[:13]}
         for u in units:
             if self.skip and self.skip.search(u.key):
                 continue
-            u.group = next((g for g, rx in self.rules if rx.search(u.key)), u.key.split("/")[0])
+            part = u.key.split("/")[0]
+            u.group = next((g for g, rx in self.rules if rx.search(u.key)), auto.get(part, part))
             out.append(u)
         self.units = out
         return out
@@ -97,6 +124,33 @@ class Disc:
         for u in self.units:
             out.setdefault(u.group, []).append(u)
         return out
+
+
+_STOP = {"VOL", "VOLUME", "THE", "AND", "MIX", "NEW", "ALL", "SET", "TRACK", "TRK", "LOOP",
+         "LOOPS", "CONT", "PART", "STEREO", "MONO"}
+
+
+def auto_group_names(units: list[Unit]) -> dict[str, str]:
+    """Partition letter -> a name from the word most of its volumes share,
+    e.g. "LA KICK | TIGHT KICK | ROCK KICK" -> "Kick"; when no word stands
+    out, the partition letter and its first volume ("A Conga"). Used for Akai discs that discs.toml gives no rules for."""
+    by_part: dict[str, list[str]] = {}
+    for u in units:
+        by_part.setdefault(u.key.split("/")[0], []).append(u.name)
+    out = {}
+    for part, names in by_part.items():
+        counts: dict[str, int] = {}
+        for n in names:
+            for w in set(re.findall(r"[A-Z]{3,}", n.upper())) - _STOP:
+                counts[w] = counts.get(w, 0) + 1
+        best = max(counts.items(), key=lambda kv: (kv[1], len(kv[0])), default=(None, 0))
+        if best[0] and best[1] >= max(2, 0.4 * len(names)):
+            out[part] = best[0].title()[:13]
+        else:
+            # no shared word: name it after where it starts
+            first = re.sub(r"^[\d\s.+-]+", "", names[0]).strip() or names[0].strip()
+            out[part] = f"{part} {first.title()}"[:13].strip()
+    return out
 
 
 def load_discs(config: Path, library: Path, only: list[str] | None = None) -> list[Disc]:
@@ -113,14 +167,34 @@ def load_discs(config: Path, library: Path, only: list[str] | None = None) -> li
             raise ValueError(f"{d['iso']}: short name '{d['short']}' is over 16 characters")
         discs.append(Disc(
             iso=d["iso"], name=d["name"], short=d["short"], path=path,
-            merge=d.get("merge", True),
+            merge=d.get("merge", "auto"),
             rules=[(g, re.compile(rx)) for g, rx in d.get("groups", [])],
             skip=re.compile(d["skip"]) if d.get("skip") else None,
             art=config.parent / d["art"] if d.get("art") else None))
     return discs
 
 
+def library_items(library: Path) -> list[Path]:
+    """Disc images (.iso, .dmg) and extracted AKP folders. A folder that holds
+    disc images is a shelf, not a disc, and is looked into instead."""
+    out = []
+
+    def walk(d: Path, depth: int) -> None:
+        for p in sorted(d.iterdir()):
+            if p.is_file() and p.suffix.lower() in (".iso", ".dmg"):
+                out.append(p)
+            elif p.is_dir() and depth < 2:
+                files = list(p.rglob("*"))
+                if any(f.suffix.lower() in (".iso", ".dmg") for f in files):
+                    walk(p, depth + 1)
+                elif any(f.suffix.lower() == ".akp" for f in files):
+                    out.append(p)
+
+    walk(library, 0)
+    return out
+
+
 def unconfigured(config: Path, library: Path) -> list[Path]:
-    """ISOs in the library that discs.toml does not mention."""
+    """Discs in the library that discs.toml does not mention."""
     known = {d["iso"] for d in tomllib.loads(config.read_text()).get("disc", [])}
-    return sorted(p for p in library.glob("*.iso") if p.name not in known)
+    return [p for p in library_items(library) if p.relative_to(library).as_posix() not in known]

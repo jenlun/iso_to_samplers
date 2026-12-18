@@ -12,6 +12,8 @@ from .catalog import load_discs, unconfigured
 from .plan import akai_plan, emu_plan
 
 ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_LIBRARY = next((p for p in (Path("/Volumes/Media/Sounds/ISO"), ROOT / "references")
+                        if p.is_dir()), ROOT / "references")
 
 
 def _mb(n: int) -> str:
@@ -56,41 +58,14 @@ def _manifest(out: Path, key: str, rows: list[dict]) -> None:
 
 
 def build_emu(a, discs) -> None:
-    from .emu_out import file_name, write_bank
-    root = a.out / "emu"
-    shutil.rmtree(root, ignore_errors=True)
-    folders: dict[str, list[Path]] = {}
-    rows = []
-    for d in discs:
-        for i, b in enumerate(emu_plan(d, a.bank_mb)):
-            dest = root / file_name(b.folder) / f"{file_name(b.name)}.E4B"
-            log: list[str] = []
-            t = time.time()
-            try:
-                row = write_bank(b, dest, log)
-            except Exception as ex:  # one bad bank should not stop the library
-                print(f"  [FAIL] {b.folder}/{b.name}: {ex}")
-                rows.append({"folder": b.folder, "bank": b.name, "how": f"FAILED: {ex}"})
-                continue
-            if log:
-                dest.with_suffix(".log").write_text("\n".join(log) + "\n")
-            rows.append(row)
-            folders.setdefault(b.folder, []).append(dest)
-            print(f"  {b.folder}/{b.name:16} {row['how']:9} {row['presets']:4} presets "
-                  f"{row['mb']:6.1f} MB  {time.time() - t:4.1f}s")
-    _manifest(a.out, "emu", rows)
-    for r in rows:
-        r.pop("presets_list", None)
-    _csv(a.out / "emu_report.csv", rows)
-    if a.no_images:
-        return
-    from sfm2samp.emu import build_fat_image, build_images
-    img = a.out / "images" / "emu"
-    for p in build_images(folders, img, "ISO", a.emu_disk_mb):
-        print(f"  image {p}  ({p.stat().st_size / 2**20:.0f} MB)")
+    from .emu_images import build
     if a.emu_fat:
-        p = build_fat_image(folders, a.out / "images" / "emu-fat" / "HD1_ISO.hda", "ISO")
-        print(f"  image {p}  ({p.stat().st_size / 2**20:.0f} MB)")
+        print("[note] --emu-fat needs every bank at once; it is not built in batch mode")
+    rows = build(discs, a.out / "work" / "emu", a.images / "emu", a.bank_mb, a.emu_disk_mb,
+                 a.resume)
+    _manifest(a.out, "emu", rows)
+    _csv(a.out / "emu_report.csv", [{k: v for k, v in r.items() if k != "presets_list"}
+                                    for r in rows])
 
 
 def build_akai(a, discs) -> None:
@@ -122,7 +97,7 @@ def build_akai(a, discs) -> None:
     if a.no_images:
         return
     from sfm2samp.akai.program import build_images
-    for p in build_images(root, a.out / "images" / "akai", "ISO"):
+    for p in build_images(root, a.images / "akai", "ISO"):
         print(f"  image {p}  ({p.stat().st_size / 2**20:.0f} MB)")
 
 
@@ -142,17 +117,17 @@ def cmd_sheet(a) -> None:
     from .sheet import write_sheet
     if not (a.out / "manifest.json").exists():
         raise SystemExit("run `isosamp build` first")
-    p = write_sheet(a.out, load_discs(a.config, a.library, a.disc), a.out / "Sample CDs.pdf")
+    p = write_sheet(a.out, a.images, load_discs(a.config, a.library, a.disc), a.out / "Sample CDs.pdf")
     print(p)
 
 
 def cmd_verify(a) -> None:
     from .verify import verify_akai, verify_emu
     errs = []
-    if (a.out / "emu").exists():
-        errs += verify_emu(a.out)
+    if (a.images / "emu").exists():
+        errs += verify_emu(a.images)
     if (a.out / "akai").exists():
-        errs += verify_akai(a.out)
+        errs += verify_akai(a.out, a.images)
     for e in errs[:50]:
         print("  " + e)
     print(f"{len(errs)} problem(s)")
@@ -161,10 +136,13 @@ def cmd_verify(a) -> None:
 
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(prog="isosamp", description=__doc__)
-    ap.add_argument("--library", type=Path, default=ROOT / "references",
-                    help="folder holding the .iso files")
+    ap.add_argument("--library", type=Path, default=DEFAULT_LIBRARY,
+                    help=f"folder holding the discs (default {DEFAULT_LIBRARY})")
     ap.add_argument("--config", type=Path, default=ROOT / "discs.toml")
-    ap.add_argument("--out", type=Path, default=ROOT / "out")
+    ap.add_argument("--out", type=Path, default=ROOT / "out",
+                    help="reports, manifest and work files")
+    ap.add_argument("--images", type=Path, default=None,
+                    help="where the disk images go (default <out>/images)")
     ap.add_argument("--disc", action="append", help="only discs whose name contains this")
     ap.add_argument("--bank-mb", type=int, default=96,
                     help="largest E-mu bank built by merging (MiB of samples)")
@@ -174,7 +152,9 @@ def main(argv=None) -> None:
     s.set_defaults(fn=cmd_scan)
     b = sub.add_parser("build", help="write banks/programs and disk images")
     b.add_argument("target", choices=["emu", "akai", "both"], nargs="?", default="both")
-    b.add_argument("--no-images", action="store_true", help="banks and folders only")
+    b.add_argument("--no-images", action="store_true", help="Akai: folders only, no images")
+    b.add_argument("--resume", action="store_true",
+                   help="E-mu: keep finished images and skip the discs on them")
     b.add_argument("--emu-disk-mb", type=int, default=4096,
                    help="largest EMU-fs image (4 GB is what mpc2emu has verified)")
     b.add_argument("--emu-fat", action="store_true",
@@ -185,6 +165,7 @@ def main(argv=None) -> None:
     sub.add_parser("sheet", help="PDF catalogue (after build)").set_defaults(fn=cmd_sheet)
     sub.add_parser("verify", help="read back the banks, programs and images").set_defaults(fn=cmd_verify)
     a = ap.parse_args(argv)
+    a.images = a.images or a.out / "images"
     a.fn(a)
 
 

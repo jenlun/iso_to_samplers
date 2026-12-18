@@ -17,41 +17,39 @@ from sfm2samp.akai.fatread import read_tree  # noqa: E402
 from sfm2samp.wav import read_wav  # noqa: E402
 
 
-def verify_emu(out: Path) -> list[str]:
-    from parsers.e4b_parser import parse_e4b
+def verify_emu(images: Path) -> list[str]:
+    """Every bank each image's HDn_ISO.json lists is on that image and parses."""
+    import json
     from vinsamlib.banks import e4b
     from vinsamlib.vfs.emu3 import Emu3Volume
-    errs = []
-    banks = {}
-    for f in sorted((out / "emu").rglob("*.E4B")):
-        data = f.read_bytes()
-        try:
-            b = e4b.parse_bytes(data, str(f))
-            with quiet():
-                m = parse_e4b(str(f))
-            if len(b.presets) != len(m.presets):
-                errs.append(f"{f}: VinSamLib sees {len(b.presets)} presets, mpc2emu {len(m.presets)}")
-        except Exception as ex:
-            errs.append(f"{f}: {ex}")
-        banks[(f.parent.name, f.stem)] = data
-    found = {}
-    for img in sorted((out / "images" / "emu").glob("*.hda")):
+    errs, n = [], 0
+    for j in sorted((images / "emu").glob("HD*_ISO.json")):
+        meta = json.loads(j.read_text())
+        img = images / "emu" / meta["image"]
+        if not img.exists():
+            errs.append(f"{meta['image']}: missing")
+            continue
         v = Emu3Volume(str(img))
-        for folder in v.list():
-            for e in v.list(folder):
-                if e.kind.name == "BANK":
-                    found[(folder.name, e.name.strip())] = v.read(e)
-    for key, data in banks.items():
-        got = found.get(key)
-        if got is None:
-            errs.append(f"EMU-fs: {key[0]}/{key[1]} not on any image")
-        elif got != data:
-            errs.append(f"EMU-fs: {key[0]}/{key[1]} differs from the bank file")
-    print(f"E-mu: {len(banks)} banks checked, {len(found)} on images")
+        found = {(f.name, e.name.strip()): e for f in v.list() for e in v.list(f)
+                 if e.kind.name == "BANK"}
+        for r in meta["rows"]:
+            e = found.get((r["folder"], r.get("file", r["bank"])))
+            if e is None:
+                errs.append(f"{meta['image']}: {r['folder']}/{r['bank']} not on the image")
+                continue
+            try:
+                b = e4b.parse_bytes(v.read(e), r["bank"])
+                if len(b.presets) != r["presets"]:
+                    errs.append(f"{meta['image']}: {r['bank']} has {len(b.presets)} presets, "
+                                f"expected {r['presets']}")
+            except Exception as ex:
+                errs.append(f"{meta['image']}: {r['bank']}: {ex}")
+            n += 1
+    print(f"E-mu: {n} banks read back and parsed")
     return errs
 
 
-def verify_akai(out: Path) -> list[str]:
+def verify_akai(out: Path, images: Path) -> list[str]:
     errs = []
     root = out / "akai"
     files = {p.relative_to(root).as_posix(): p for p in root.rglob("*") if p.is_file()}
@@ -77,7 +75,7 @@ def verify_akai(out: Path) -> list[str]:
             except Exception as ex:
                 errs.append(f"{rel}: {ex}")
     on_images: dict[str, bytes] = {}
-    for img in sorted((out / "images" / "akai").glob("*.hda")):
+    for img in sorted((images / "akai").glob("*.hda")):
         on_images.update(read_tree(img))
         r = _fsck(img)
         if r:

@@ -14,12 +14,17 @@
 #   skip   regex of units to leave out.
 #   art    cover image for the PDF catalogue (art/ is not in git).
 #
+#   Paths are relative to the library folder (--library). An extracted
+#   S5000/S6000 CD (a folder of .AKP and .WAV files) can be given as a folder.
+#   Akai discs without rules are grouped by partition, each named after the
+#   word most of its volumes share, or else after its first volume ("A Conga").
+#
 # Run `isosamp scan` after editing to see the result.
 
 # ── Akai S1000/S3000 CDs ────────────────────────────────────────────────────
 
 [[disc]]
-iso = "Akai CD-ROM Sound Library Volume 1.iso"
+iso = "AKAI/Akai CD-ROM Sound Library Volume 1.iso"
 name = "Akai Library 1"
 art = "art/akai-library-1.jpg"
 short = "Akai Lib 1"
@@ -40,7 +45,7 @@ groups = [
 ]
 
 [[disc]]
-iso = "Akai CD-ROM Sound Library Volume 2.iso"
+iso = "AKAI/Akai CD-ROM Sound Library Volume 2.iso"
 name = "Akai Library 2"
 art = "art/akai-library-2.jpg"
 short = "Akai Lib 2"
@@ -62,7 +67,7 @@ groups = [
 ]
 
 [[disc]]
-iso = "AKAI Advance Orchestra Upgrade 97 Vol.1.iso"
+iso = "AKAI/AKAI Advance Orchestra Upgrade 97 Vol.1.iso"
 name = "Advance Orchestra Upgrade 97"
 short = "AdvOrch Upg97"
 groups = [
@@ -75,7 +80,7 @@ groups = [
 ]
 
 [[disc]]
-iso = "Best Service - Peter Siedleczek's Advance Orchestra (DISC 1) - String.Ensembles.iso"
+iso = "AKAI/Best Service - Peter Siedleczek's Advance Orchestra (DISC 1) - String.Ensembles.iso"
 name = "Advance Orchestra 1 Strings"
 art = "art/advance-orchestra-1.jpg"
 short = "AdvOrch Str"
@@ -88,7 +93,7 @@ groups = [
 ]
 
 [[disc]]
-iso = "Best Service - Housemaster.iso"
+iso = "AKAI/Best Service - Housemaster.iso"
 name = "Housemaster"
 short = "Housemaster"
 groups = [
@@ -100,7 +105,7 @@ groups = [
 ]
 
 [[disc]]
-iso = "AMG - Gota Yashiki Groove Activator AKAI.iso"
+iso = "AKAI/AMG - Gota Yashiki Groove Activator AKAI.iso"
 name = "Gota Groove Activator"
 short = "Gota Grooves"
 groups = [
@@ -111,14 +116,14 @@ groups = [
 # ── E-mu CDs (EOS E4B and Emulator III banks on an EMU3 disc) ───────────────
 
 [[disc]]
-iso = "Producer Series Vol. 1 - Studio Essentials.iso"
+iso = "EIV/Producer Series Vol. 1 - Studio Essentials.iso"
 name = "E-mu Studio Essentials"
 art = "art/studio-essentials.jpg"
 short = "Studio Essntl"
 # Folders are kept as groups; the many one-preset banks merge into a few.
 
 [[disc]]
-iso = "Producer Series Vol. 8 - Platinum Phatt (CD 1).iso"
+iso = "EIV/Producer Series Vol. 8 - Platinum Phatt (CD 1).iso"
 name = "E-mu Platinum Phatt 1"
 art = "art/platinum-phatt-1.jpg"
 short = "PlatinumPhatt1"
@@ -126,7 +131,7 @@ merge = false
 groups = [["Platinum Phatt", "^PlatinumPhattCD1/"]]
 
 [[disc]]
-iso = "Vol. 1 - Emulator Standards.iso"
+iso = "EIII/Vol. 1 - Emulator Standards.iso"
 name = "Emulator Standards"
 art = "art/emulator-standards.jpg"
 short = "EmuStandards"
@@ -143,10 +148,547 @@ groups = [
 ]
 
 [[disc]]
-iso = "Vol. 7 - E-mu Classics.iso"
+iso = "EIII/Vol. 7 - E-mu Classics.iso"
 name = "E-mu Classics"
 art = "art/emu-classics.jpg"
 short = "E-mu Classics"
 merge = false
 skip = "EmuClassic$"
 groups = [["E-mu Classics", "."]]
+
+# ── Added with the full library (names and grouping automatic; refine as needed) ──
+
+[[disc]]
+iso = "AKAI/AKAI S6000 CD-ROM - Ultimate"
+name = "Akai S6000 Ultimate"
+short = "S6000 Ultimate"
+
+[[disc]]
+iso = "AKAI/AKAI S6000 CD-ROM - Volume 1"
+name = "Akai S6000 CD-ROM 1"
+short = "S6000 CD 1"
+
+[[disc]]
+iso = "AKAI/AKAI S6000 CD-ROM - Volume 2"
+name = "Akai S6000 CD-ROM 2"
+short = "S6000 CD 2"
+
+[[disc]]
+iso = "AKAI/AKAI S6000 CD-ROM - Volume 3"
+name = "Akai S6000 CD-ROM 3"
+short = "S6000 CD 3"
+
+[[disc]]
+iso = "AKAI/AKAI S6000 CD-ROM - Volume 4"
+name = "Akai S6000 CD-ROM 4"
+short = "S6000 CD 4"
+
+[[disc]]
+iso = "AKAI/AKAI S6000 CD-ROM - Volume 5"
+name = "Akai S6000 CD-ROM 5"
+short = "S6000 CD 5"
+
+[[disc]]
+iso = "AKAI/AKAI S6000 CD-ROM - Volume 6"
+name = "Akai S6000 CD-ROM 6"
+short = "S6000 CD 6"
+
+[[disc]]
+iso = "AKAI/AKAI S6000 CD-ROM - WorldSounds"
+name = "Akai S6000 World Sounds"
+short = "S6000 World"
+
+[[disc]]
+iso = "AKAI/AMG - Black II Black 1.iso"
+name = "Black II Black 1"
+short = "Black2Black 1"
+
+[[disc]]
+iso = "AKAI/AMG -Kickin' Lunatic Beats disc 1 (KLB Grooves).iso"
+name = "Kickin' Lunatic Beats 1"
+short = "KLB 1"
+
+[[disc]]
+iso = "AKAI/AMG -Kickin' Lunatic Beats disc 2 (Kickin Lunatic Beats disc 2).iso"
+name = "Kickin' Lunatic Beats 2"
+short = "KLB 2"
+
+[[disc]]
+iso = "AKAI/Akai CD-ROM Sound Library Volume 3.iso"
+name = "Akai Library 3"
+short = "Akai Lib 3"
+
+[[disc]]
+iso = "AKAI/Akai CD-ROM Sound Library Volume 4.iso"
+name = "Akai Library 4"
+short = "Akai Lib 4"
+
+[[disc]]
+iso = "AKAI/Akai CD-ROM Sound Library Volume 5.iso"
+name = "Akai Library 5"
+short = "Akai Lib 5"
+
+[[disc]]
+iso = "AKAI/Akai CD-ROM Sound Library Volume 6.iso"
+name = "Akai Library 6"
+short = "Akai Lib 6"
+
+[[disc]]
+iso = "AKAI/Akai CD-ROM Sound Library Volume 7.iso"
+name = "Akai Library 7"
+short = "Akai Lib 7"
+
+[[disc]]
+iso = "AKAI/Akai CD-ROM Sound Library Volume 8.iso"
+name = "Akai Library 8"
+short = "Akai Lib 8"
+
+[[disc]]
+iso = "AKAI/Best Service - Extended Classical Choir.iso"
+name = "Extended Classical Choir"
+short = "Classical Choir"
+
+[[disc]]
+iso = "AKAI/Best Service - Hallelujah.iso"
+name = "Hallelujah"
+short = "Hallelujah"
+
+[[disc]]
+iso = "AKAI/Best Service - Peter Siedleczek's Advance Orchestra (DISC 2) - Solo Strings.iso"
+name = "Advance Orchestra 2 Solo Strings"
+short = "AdvOrch Solo"
+
+[[disc]]
+iso = "AKAI/Best Service - Peter Siedleczek's Advance Orchestra (DISC 3) - Woodwinds.iso"
+name = "Advance Orchestra 3 Woodwinds"
+short = "AdvOrch Winds"
+
+[[disc]]
+iso = "AKAI/Best Service - Peter Siedleczek's Advance Orchestra (DISC 4) - Brass & Effects.iso"
+name = "Advance Orchestra 4 Brass & Effects"
+short = "AdvOrch Brass"
+
+[[disc]]
+iso = "AKAI/Best Service - Peter Siedleczek's Advance Orchestra (DISC 5) - Percussion & Harp.iso"
+name = "Advance Orchestra 5 Percussion & Harp"
+short = "AdvOrch Perc"
+
+[[disc]]
+iso = "AKAI/Best Service - Robot & Computers (Akai).iso"
+name = "Robot & Computers"
+short = "Robot+Computers"
+
+[[disc]]
+iso = "AKAI/Best Service - Voice Spectral II.iso"
+name = "Voice Spectral II"
+short = "Voice Spectral 2"
+
+[[disc]]
+iso = "AKAI/Best Service - XX Large - 1500 Classic Drumloops.iso"
+name = "XXL 1500 Classic Drumloops"
+short = "XXL Drumloops"
+
+[[disc]]
+iso = "AKAI/Best Service - XX Large - Pads.iso"
+name = "XXL Pads"
+short = "XXL Pads"
+
+[[disc]]
+iso = "AKAI/Best Service ProSamples vol.01 - Hip Hop and R&B Drumloops [AKAI] 1CD.iso"
+name = "ProSamples 01 Hip Hop & R&B Drumloops"
+short = "PS01 HipHopLoops"
+
+[[disc]]
+iso = "AKAI/Best Service ProSamples vol.02 - Hip Hop and R&B [AKAI] 1CD.iso"
+name = "ProSamples 02 Hip Hop & R&B"
+short = "PS02 HipHop R&B"
+
+[[disc]]
+iso = "AKAI/Best Service ProSamples vol.03 - Drum & Bass 1 [AKAI] 1CD.iso"
+name = "ProSamples 03 Drum & Bass"
+short = "PS03 Drum+Bass"
+
+[[disc]]
+iso = "AKAI/Best Service ProSamples vol.10 - House [AKAI] 1CD.iso"
+name = "ProSamples 10 House"
+short = "PS10 House"
+
+[[disc]]
+iso = "AKAI/Best Service ProSamples vol.12 - Dance Vocals [AKAI] 1CD.iso"
+name = "ProSamples 12 Dance Vocals"
+short = "PS12 DanceVocals"
+
+[[disc]]
+iso = "AKAI/Best Service ProSamples vol.14 - World Grooves [AKAI] 1CD.iso"
+name = "ProSamples 14 World Grooves"
+short = "PS14 WorldGroove"
+
+[[disc]]
+iso = "AKAI/Best Service ProSamples vol.15 - Dance Drums [AKAI] 1CD.iso"
+name = "ProSamples 15 Dance Drums"
+short = "PS15 DanceDrums"
+
+[[disc]]
+iso = "AKAI/Best Service ProSamples vol.17 - Guitar Licks [AKAI] 1CD.iso"
+name = "ProSamples 17 Guitar Licks"
+short = "PS17 GuitarLicks"
+
+[[disc]]
+iso = "AKAI/Best Service ProSamples vol.48 - Disco Fever [AKAI] 1CD.iso"
+name = "ProSamples 48 Disco Fever"
+short = "PS48 DiscoFever"
+
+[[disc]]
+iso = "AKAI/Best Service ProSamples vol.55 - Retro Sampler [AKAI] 1CD.iso"
+name = "ProSamples 55 Retro Sampler"
+short = "PS55 RetroSamplr"
+
+[[disc]]
+iso = "AKAI/East & West - Prosamples 16 Guitar & Bass.iso"
+name = "ProSamples 16 Guitar & Bass"
+short = "PS16 Guitar+Bass"
+
+[[disc]]
+iso = "AKAI/Best Service- Dance Mega Add On Grooves.iso"
+name = "Dance Mega Add-On Grooves"
+short = "DanceMega AddOn"
+
+[[disc]]
+iso = "AKAI/EastWest - Dance Mega Hip HopElectro Audio (Akai-EMU).iso"
+name = "Dance Mega Hip Hop Electro"
+short = "DanceMega HipHop"
+
+[[disc]]
+iso = "AKAI/E-Lab - X Static Goldmine 1.iso"
+name = "X-Static Goldmine 1"
+short = "X-Static Gold 1"
+
+[[disc]]
+iso = "AKAI/E-Lab - X Static Goldmine 2.iso"
+name = "X-Static Goldmine 2"
+short = "X-Static Gold 2"
+
+[[disc]]
+iso = "AKAI/E-Lab - X Static Goldmine 3.iso"
+name = "X-Static Goldmine 3"
+short = "X-Static Gold 3"
+
+[[disc]]
+iso = "AKAI/East West - Dance Industrial (Akai).iso"
+name = "Dance Industrial"
+short = "Dance Industrl"
+
+[[disc]]
+iso = "AKAI/East West - Phat & Phunky CD1 (Akai).iso"
+name = "Phat & Phunky 1"
+short = "Phat+Phunky 1"
+
+[[disc]]
+iso = "AKAI/East West - Phat & Phunky CD2 (Akai).iso"
+name = "Phat & Phunky 2"
+short = "Phat+Phunky 2"
+
+[[disc]]
+iso = "AKAI/East West - The Ultimate Piano Collection.iso"
+name = "The Ultimate Piano Collection"
+short = "Ultimate Piano"
+
+[[disc]]
+iso = "AKAI/East West - Twisted Textures-BT CD1.iso"
+name = "Twisted Textures (BT) 1"
+short = "TwistedTexture 1"
+
+[[disc]]
+iso = "AKAI/East West - Twisted Textures-BT CD2.iso"
+name = "Twisted Textures (BT) 2"
+short = "TwistedTexture 2"
+
+[[disc]]
+iso = "AKAI/East West - Twisted Textures-BT CD3.iso"
+name = "Twisted Textures (BT) 3"
+short = "TwistedTexture 3"
+
+[[disc]]
+iso = "AKAI/ILIO Synclavier Percussion Disc 2 World & Orchestral.iso"
+name = "Synclavier Percussion 2 World & Orchestral"
+short = "Synclav Perc 2"
+
+[[disc]]
+iso = "AKAI/Synclavier Brass and Winds [AKAI].iso"
+name = "Synclavier Brass & Winds"
+short = "Synclav Brass"
+
+[[disc]]
+iso = "AKAI/Synclavier Essential Percussion [AKAI].iso"
+name = "Synclavier Essential Percussion"
+short = "Synclav EssPerc"
+
+[[disc]]
+iso = "AKAI/Ilio - Analog Meltdown.iso"
+name = "Analog Meltdown"
+short = "Analog Meltdown"
+
+[[disc]]
+iso = "AKAI/InVision Interactive -Miroslav Vitous - Acoustic Piano.iso"
+name = "Miroslav Vitous Acoustic Piano"
+short = "Vitous Piano"
+
+[[disc]]
+iso = "AKAI/Masterbits - Climax 7 Bass.iso"
+name = "Climax 7 Bass"
+short = "Climax 7 Bass"
+
+[[disc]]
+iso = "AKAI/Sonic Reality - Vintage Timetraveler.iso"
+name = "Vintage Timetraveler"
+short = "Vintage Timetrv"
+
+[[disc]]
+iso = "AKAI/SoundScan vol.20 - Fresh Disco House Vol. 1.iso"
+name = "Fresh Disco House 1"
+short = "FreshDiscoHouse"
+
+[[disc]]
+iso = "AKAI/Spectrasonics - Backbeat (DISC-A).iso"
+name = "Backbeat A"
+short = "Backbeat A"
+
+[[disc]]
+iso = "AKAI/Spectrasonics - Backbeat (DISC-B).iso"
+name = "Backbeat B"
+short = "Backbeat B"
+
+[[disc]]
+iso = "AKAI/Spectrasonics - Backbeat (DISC-C).iso"
+name = "Backbeat C"
+short = "Backbeat C"
+
+[[disc]]
+iso = "AKAI/Spectrasonics - Bass Legends CD 1 (Akai).iso"
+name = "Bass Legends 1"
+short = "Bass Legends 1"
+
+[[disc]]
+iso = "AKAI/Spectrasonics - Bass Legends CD 2 (Akai).iso"
+name = "Bass Legends 2"
+short = "Bass Legends 2"
+
+[[disc]]
+iso = "AKAI/Spectrasonics - Hans Zimmer Guitars Volume I.iso"
+name = "Hans Zimmer Guitars I"
+short = "Zimmer Guitars"
+
+[[disc]]
+iso = "AKAI/Spectrasonics - Vocal Planet Vol.1 Gospel.iso"
+name = "Vocal Planet 1 Gospel"
+short = "Vocal Planet 1"
+
+[[disc]]
+iso = "AKAI/Spectrasonics - Vocal Planet Vol.2 Blues,Soul.iso"
+name = "Vocal Planet 2 Blues & Soul"
+short = "Vocal Planet 2"
+
+[[disc]]
+iso = "AKAI/Spectrasonics - Vocal Planet Vol.3 Jazz,Fx.iso"
+name = "Vocal Planet 3 Jazz & FX"
+short = "Vocal Planet 3"
+
+[[disc]]
+iso = "AKAI/Spectrasonics - Vocal Planet Vol.4 R&B,Dance.iso"
+name = "Vocal Planet 4 R&B & Dance"
+short = "Vocal Planet 4"
+
+[[disc]]
+iso = "AKAI/Spectrasonics - Vocal Planet Vol.5 World Voices.iso"
+name = "Vocal Planet 5 World Voices"
+short = "Vocal Planet 5"
+
+[[disc]]
+iso = "AKAI/Spectrasonics Metamorphosis CD1.iso"
+name = "Metamorphosis 1"
+short = "Metamorphosis 1"
+
+[[disc]]
+iso = "AKAI/Spectrasonics Metamorphosis CD2.iso"
+name = "Metamorphosis 2"
+short = "Metamorphosis 2"
+
+[[disc]]
+iso = "AKAI/Spectrasonics Metamorphosis CD3.iso"
+name = "Metamorphosis 3"
+short = "Metamorphosis 3"
+
+[[disc]]
+iso = "EIII/Vol. 2 - More Emulator Standards.iso"
+name = "More Emulator Standards"
+short = "More Emu Stds"
+
+[[disc]]
+iso = "EIII/Vol. 3 - Orchestral.iso"
+name = "E-mu Orchestral"
+short = "EIII Orchestral"
+
+[[disc]]
+iso = "EIII/Vol. 4 - Sound FX.iso"
+name = "E-mu Sound FX"
+short = "EIII Sound FX"
+
+[[disc]]
+iso = "EIII/Vol. 5 - World Instruments.iso"
+name = "E-mu World Instruments"
+short = "World Instrmnts"
+
+[[disc]]
+iso = "EIII/Vol. 6 - World PercussionEnsembles.iso"
+name = "E-mu World Percussion Ensembles"
+short = "World Perc Ens"
+
+[[disc]]
+iso = "EIII/Vol. 8 - Vintage.iso"
+name = "E-mu Vintage"
+short = "EIII Vintage"
+
+[[disc]]
+iso = "EIII/Vol. 9 - Psychic Horns.iso"
+name = "E-mu Psychic Horns"
+short = "Psychic Horns"
+
+[[disc]]
+iso = "EIII/Vol. 10 - Elements of Sound 1MB.iso"
+name = "E-mu Elements of Sound 1MB"
+short = "Elements 1MB"
+
+[[disc]]
+iso = "EIII/Vol. 11 - Elements of Sound 2MB.iso"
+name = "E-mu Elements of Sound 2MB"
+short = "Elements 2MB"
+
+[[disc]]
+iso = "EIII/Vol. 12 - ESI-32 150MB Production Soundset 1 & 2 (CD 1).iso"
+name = "ESI-32 Production Soundset 1"
+short = "ESI ProdSet 1"
+
+[[disc]]
+iso = "EIII/Vol. 12 - ESI-32 150MB Production Soundset 1 & 2 (CD 2).iso"
+name = "ESI-32 Production Soundset 2"
+short = "ESI ProdSet 2"
+
+[[disc]]
+iso = "EIII/Vol. 13 - Dance 2000.iso"
+name = "E-mu Dance 2000"
+short = "Dance 2000"
+
+[[disc]]
+iso = "EIII/Vol. 14 - ESI-32 General Midi Collection.iso"
+name = "ESI-32 General MIDI Collection"
+short = "ESI GM Collectn"
+
+[[disc]]
+iso = "EIII/Vol. 15 - Bass Collection (Dan Dean Productions).iso"
+name = "Dan Dean Bass Collection"
+short = "Dan Dean Bass"
+
+[[disc]]
+iso = "EIII/Vol. 16 - Twenty Six Studio Drum Kits and Percussion ESI-32 (aka Ditto Drums).iso"
+name = "Twenty Six Studio Drum Kits (Ditto Drums)"
+short = "Ditto Drums"
+
+[[disc]]
+iso = "EIII/Vol. 17 - Heavy Guitars.iso"
+name = "E-mu Heavy Guitars"
+short = "Heavy Guitars"
+
+[[disc]]
+iso = "EIV/AKWF.dmg"
+name = "AKWF Single-Cycle Waveforms"
+short = "AKWF Waveforms"
+
+[[disc]]
+iso = "EIV/E-MU Formula 4000 Series Vol. 1 - Hip Hop Nation.iso"
+name = "Formula 4000 Hip Hop Nation"
+short = "Hip Hop Nation"
+
+[[disc]]
+iso = "EIV/E-MU Formula 4000 Series Vol. 2 - Techno Trance.iso"
+name = "Formula 4000 Techno Trance"
+short = "Techno Trance"
+
+[[disc]]
+iso = "EIV/E-MU Formula 4000 Series Vol. 3 - Analog Odyssey.iso"
+name = "Formula 4000 Analog Odyssey"
+short = "Analog Odyssey"
+
+[[disc]]
+iso = "EIV/E-MU Formula 4000 Series Vol. 4 - Earth Tones.iso"
+name = "Formula 4000 Earth Tones"
+short = "F4000 EarthTone"
+
+[[disc]]
+iso = "EIV/E-MU Formula 4000 Series Vol. 5 - Protozoa.iso"
+name = "Formula 4000 Protozoa"
+short = "Protozoa"
+
+[[disc]]
+iso = "EIV/E-MU Millenium Synths.iso"
+name = "E-mu Millennium Synths"
+short = "Millenium Synth"
+
+[[disc]]
+iso = "EIV/E-mu E4 Ultra Production Set Backup (CD-130).iso"
+name = "E4 Ultra Production Set"
+short = "E4U ProdSet"
+
+[[disc]]
+iso = "EIV/E-mu Emulator Production Set (CD-101).iso"
+name = "Emulator Production Set"
+short = "Emulator ProdSet"
+
+[[disc]]
+iso = "EIV/Producer Series Vol. 2 - More Studio Essentials.ISO"
+name = "E-mu More Studio Essentials"
+short = "More StudioEss"
+
+[[disc]]
+iso = "EIV/Producer Series Vol. 3 - Hollywood Sound Effects.iso"
+name = "E-mu Hollywood Sound Effects"
+short = "Hollywood SFX"
+
+[[disc]]
+iso = "EIV/Producer Series Vol. 4 - Denny Jaeger Private.iso"
+name = "Denny Jaeger Private Collection"
+short = "Denny Jaeger"
+
+[[disc]]
+iso = "EIV/Producer Series Vol. 5 - 3-D Audio Collection.iso"
+name = "E-mu 3-D Audio Collection"
+short = "3-D Audio"
+
+[[disc]]
+iso = "EIV/Producer Series Vol. 6 - Analogia Project (CD 1).iso"
+name = "Analogia Project 1"
+short = "Analogia 1"
+
+[[disc]]
+iso = "EIV/Producer Series Vol. 6 - Analogia Project (CD 2).iso"
+name = "Analogia Project 2"
+short = "Analogia 2"
+
+[[disc]]
+iso = "EIV/Producer Series Vol. 7 - Old World Instruments (CD 1).iso"
+name = "Old World Instruments 1"
+short = "Old World 1"
+
+[[disc]]
+iso = "EIV/Producer Series Vol. 7 - Old World Instruments (CD 2).iso"
+name = "Old World Instruments 2"
+short = "Old World 2"
+
+[[disc]]
+iso = "EIV/Producer Series Vol. 8 - Platinum Phatt (CD 2).iso"
+name = "E-mu Platinum Phatt 2"
+short = "PlatinumPhatt2"
+
+# Left out: ILIO Vocal Planet 4 and Roland/ILIO Synclavier Percussion 2 are
+# byte-identical copies of discs above; Vocal Planet 6 is a data disc with no
+# programs. Roland discs (Roland/, and East West Scoring Tools / Smoov Grooves,
+# which are Roland S-770 discs) are not converted yet.

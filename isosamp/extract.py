@@ -9,6 +9,7 @@ import contextlib
 import io
 import os
 import tempfile
+from pathlib import Path
 
 from . import env  # noqa: F401
 from .catalog import Disc, Unit
@@ -83,6 +84,88 @@ def add_akai_volume(disc: Disc, unit: Unit, bank: Bank, log: list[str]) -> int:
     return n
 
 
+def add_akp_dir(disc: Disc, unit: Unit, bank: Bank, log: list[str]) -> int:
+    """Append an S5000/S6000 folder's programs to `bank`. Zones name WAVs in
+    the same folder; roots and loops come from the WAVs' smpl chunks."""
+    from models.common import Envelope, LoopType, Preset, SampleData, VoiceLayer, ZoneMapping
+    from sfm2samp.akai.akp import env_to_seconds, read_akp
+    from sfm2samp.wav import read_wav
+
+    d: Path = unit.ref
+    wavs = {p.stem.upper(): p for p in d.iterdir() if p.suffix.lower() == ".wav"}
+    taken = {s.name for s in bank.samples}
+    loaded: dict[str, tuple[str, int]] = {}     # WAV stem -> (sample name, root)
+
+    def sample(stem: str):
+        key = stem.strip().upper()
+        if key in loaded:
+            return loaded[key]
+        p = wavs.get(key)
+        if p is None:
+            return None
+        try:
+            pcm, rate, root, loop = read_wav(p)
+        except Exception as ex:
+            log.append(f"{unit.key}/{p.name}: unreadable WAV ({ex})")
+            loaded[key] = None
+            return None
+        name = _unique(stem.strip(), taken)
+        bank.samples.append(SampleData(
+            name=name, data=pcm.astype("<i2").tobytes(), sample_rate=rate,
+            channels=pcm.shape[1], bit_depth=16,
+            loop_type=LoopType.FORWARD if loop else LoopType.NO_LOOP,
+            loop_start=loop[0] if loop else 0, loop_end=loop[1] - 1 if loop else 0,
+            root_note=root))
+        loaded[key] = (name, root)
+        return loaded[key]
+
+    n = 0
+    for p in sorted(d.iterdir()):
+        if p.suffix.lower() != ".akp":
+            continue
+        try:
+            prog = read_akp(p.read_bytes())
+        except Exception as ex:
+            log.append(f"{unit.key}/{p.name}: unreadable program ({ex})")
+            continue
+        voices = []
+        for kg in prog["keygroups"]:
+            zones = []
+            for z in kg["zones"]:
+                hit = sample(z["sample"])
+                if hit is None:
+                    log.append(f"{unit.key}/{p.name}: sample '{z['sample']}' not in the folder")
+                    continue
+                name, root = hit
+                lo_v, hi_v = sorted((z["lovel"], z["hivel"]))
+                zones.append(ZoneMapping(
+                    sample_name=name, lo_key=kg["lokey"], hi_key=kg["hikey"],
+                    lo_vel=lo_v, hi_vel=hi_v, root_key=root,
+                    coarse_tune=z["semi"], fine_tune=z["fine"],
+                    pan=max(-1.0, min(1.0, z["pan"] / 50)),
+                    volume=max(-24.0, min(12.0, float(z["level"])))))
+            if not zones:
+                continue
+            amp = kg["amp"]
+            v = VoiceLayer(zones=zones, amp_env=Envelope(
+                attack=env_to_seconds(amp["attack"]), decay=env_to_seconds(amp["decay"]),
+                sustain=amp["sustain"] / 100, release=env_to_seconds(amp["release"])))
+            mode, cutoff, res = kg.get("filter", (0, 100, 0))
+            if cutoff < 100:
+                v.filter_type = 2                    # 2-pole low-pass
+                v.filter_cutoff = 20000.0 ** (cutoff / 100)
+                v.filter_resonance = min(1.0, res / 12)
+            voices.append(v)
+        if not voices:
+            log.append(f"{unit.key}/{p.name}: no keygroup has a sample")
+            continue
+        preset = Preset(name=p.stem[:16], voices=voices)
+        preset.source = unit.key
+        bank.presets.append(preset)
+        n += 1
+    return n
+
+
 def parse_emu_unit(disc: Disc, unit: Unit, log: list[str]) -> Bank:
     """An E4B or EIII bank off an EMU3 disc, parsed by mpc2emu."""
     from parsers.e4b_parser import parse_e4b
@@ -123,6 +206,8 @@ def units_bank(disc: Disc, units: list[Unit], name: str, log: list[str]) -> Bank
     for u in units:
         if u.kind == "akai":
             add_akai_volume(disc, u, bank, log)
+        elif u.kind == "akp":
+            add_akp_dir(disc, u, bank, log)
         else:
             merge_into(bank, parse_emu_unit(disc, u, log))
     for i, p in enumerate(bank.presets):
