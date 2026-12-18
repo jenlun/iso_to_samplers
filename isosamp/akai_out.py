@@ -158,7 +158,8 @@ def write_folder(f: AkaiFolder, out_root: Path, sample_names: Names, gen: int,
         for i, part in enumerate(parts, 1):
             name = progs.get(p.name if len(parts) == 1 else f"{p.name[:17]} {i}")
             (dest / f"{name}.AKP").write_bytes(write_akp(AkpProgram(keygroups=part), gen))
-            rows.append({"folder": "/".join(f.path), "program": name, "keygroups": len(part),
+            rows.append({"disc": f.disc.name, "group": f.group,
+                         "folder": "/".join(f.path), "program": name, "keygroups": len(part),
                          "zones": sum(len(k.zones) for k in part),
                          "source": getattr(p, "source", "")})
     return rows

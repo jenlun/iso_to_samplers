@@ -35,6 +35,7 @@ class Disc:
     merge: bool = True
     rules: list[tuple[str, re.Pattern]] = field(default_factory=list)
     skip: re.Pattern | None = None
+    art: Path | None = None
     units: list[Unit] = field(default_factory=list)
     _vol: object = None
 
@@ -114,7 +115,8 @@ def load_discs(config: Path, library: Path, only: list[str] | None = None) -> li
             iso=d["iso"], name=d["name"], short=d["short"], path=path,
             merge=d.get("merge", True),
             rules=[(g, re.compile(rx)) for g, rx in d.get("groups", [])],
-            skip=re.compile(d["skip"]) if d.get("skip") else None))
+            skip=re.compile(d["skip"]) if d.get("skip") else None,
+            art=config.parent / d["art"] if d.get("art") else None))
     return discs
 
 

@@ -24,6 +24,7 @@ class EmuBank:
     folder: str          # EMU-fs folder (16 chars)
     name: str            # bank name (16 chars)
     units: list[Unit]
+    group: str = ""
 
     @property
     def size(self) -> int:
@@ -35,6 +36,7 @@ class AkaiFolder:
     disc: Disc
     path: tuple[str, ...]
     units: list[Unit]
+    group: str = ""
 
 
 def emu_name(s: str) -> str:
@@ -63,12 +65,12 @@ def emu_plan(disc: Disc, bank_mb: int) -> list[EmuBank]:
     banks = []
     for group, units in disc.groups().items():
         if not disc.merge:
-            banks += [EmuBank(disc, disc.short, emu_name(u.name), [u]) for u in units]
+            banks += [EmuBank(disc, disc.short, emu_name(u.name), [u], group) for u in units]
             continue
         bins = _pack(disc, units, cap)
         for i, b in enumerate(bins, 1):
             name = group if len(bins) == 1 else f"{group[:EMU_NAME - 3]} {i}"
-            banks.append(EmuBank(disc, disc.short, emu_name(name), b))
+            banks.append(EmuBank(disc, disc.short, emu_name(name), b, group))
     # EMU-fs folders hold at most 100 banks.
     if len(banks) > 100:
         for i, b in enumerate(banks):
@@ -88,7 +90,7 @@ def akai_plan(disc: Disc) -> list[AkaiFolder]:
     for group, units in groups.items():
         base = (path_name(disc.name),) + ((path_name(group),) if len(groups) > 1 else ())
         if disc.is_akai or disc.merge:
-            out.append(AkaiFolder(disc, base, units))
+            out.append(AkaiFolder(disc, base, units, group))
         else:
-            out += [AkaiFolder(disc, base + (path_name(u.name),), [u]) for u in units]
+            out += [AkaiFolder(disc, base + (path_name(u.name),), [u], group) for u in units]
     return out

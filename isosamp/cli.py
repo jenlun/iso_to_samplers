@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import json
 import shutil
 import time
 from pathlib import Path
@@ -43,6 +44,17 @@ def _csv(path: Path, rows: list[dict]) -> None:
         w.writerows(rows)
 
 
+def _manifest(out: Path, key: str, rows: list[dict]) -> None:
+    """out/manifest.json: what each bank and folder holds, for `sheet`."""
+    path = out / "manifest.json"
+    try:
+        m = json.loads(path.read_text())
+    except (OSError, ValueError):
+        m = {}
+    m[key] = [r for r in rows if "FAILED" not in str(r.get("how", ""))]
+    path.write_text(json.dumps(m, indent=1))
+
+
 def build_emu(a, discs) -> None:
     from .emu_out import file_name, write_bank
     root = a.out / "emu"
@@ -66,6 +78,9 @@ def build_emu(a, discs) -> None:
             folders.setdefault(b.folder, []).append(dest)
             print(f"  {b.folder}/{b.name:16} {row['how']:9} {row['presets']:4} presets "
                   f"{row['mb']:6.1f} MB  {time.time() - t:4.1f}s")
+    _manifest(a.out, "emu", rows)
+    for r in rows:
+        r.pop("presets_list", None)
     _csv(a.out / "emu_report.csv", rows)
     if a.no_images:
         return
@@ -98,6 +113,7 @@ def build_akai(a, discs) -> None:
                 (root.joinpath(*f.path) / "_convert.log").write_text("\n".join(log) + "\n")
             rows += r
             print(f"  {'/'.join(f.path):52} {len(r):4} programs  {time.time() - t:4.1f}s")
+    _manifest(a.out, "akai", rows)
     _csv(a.out / "akai_report.csv", rows)
     for logf in root.rglob("_convert.log"):   # logs stay beside the tree, not on the disk
         dst = a.out / "akai_logs" / logf.relative_to(root)
@@ -120,6 +136,14 @@ def cmd_build(a) -> None:
     if a.target in ("akai", "both"):
         print("Akai programs")
         build_akai(a, discs)
+
+
+def cmd_sheet(a) -> None:
+    from .sheet import write_sheet
+    if not (a.out / "manifest.json").exists():
+        raise SystemExit("run `isosamp build` first")
+    p = write_sheet(a.out, load_discs(a.config, a.library, a.disc), a.out / "Sample CDs.pdf")
+    print(p)
 
 
 def cmd_verify(a) -> None:
@@ -158,6 +182,7 @@ def main(argv=None) -> None:
     b.add_argument("--gen", type=int, default=1, choices=[1, 2, 3],
                    help="AKP chunk generation (try 3 if the S6000 rejects programs)")
     b.set_defaults(fn=cmd_build)
+    sub.add_parser("sheet", help="PDF catalogue (after build)").set_defaults(fn=cmd_sheet)
     sub.add_parser("verify", help="read back the banks, programs and images").set_defaults(fn=cmd_verify)
     a = ap.parse_args(argv)
     a.fn(a)

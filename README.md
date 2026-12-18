@@ -29,7 +29,7 @@ E-mu:        folder "Akai Lib 1", bank "Strings"   (all the string volumes' prog
 ## Install
 
 ```
-python3 -m venv .venv && .venv/bin/pip install -e ../sfm_to_samplers -e '.[dev]'
+python3 -m venv .venv && .venv/bin/pip install -e ../sfm_to_samplers -e '.[dev,sheet]'
 ```
 
 It needs these checkouts next to this folder:
@@ -43,6 +43,7 @@ isosamp scan                  # how each disc will be grouped (-v lists every vo
 isosamp build                 # E-mu banks + Akai programs + images -> out/
 isosamp build emu --emu-fat   # E-mu only, and also one FAT disk for EOS 4.7+
 isosamp verify                # read everything back and check it
+isosamp sheet                 # out/Sample CDs.pdf: printable catalogue with cover art
 isosamp --disc "Library 1" build akai   # just one disc
 ```
 
@@ -60,6 +61,17 @@ out/emu_report.csv, out/akai_report.csv, out/akai_logs/
 ```
 
 On the ZuluSCSI card, rename an image to `HD<ID>_512.hda`.
+
+## The catalogue
+
+`isosamp sheet` makes `out/Sample CDs.pdf`, which you can print and keep next to the samplers. Run it after `build`.
+- The first page is a cover with every CD's artwork, followed by a page showing which disk image holds which CD.
+- Each CD then gets its own pages. Every category says which E-mu bank and Akai folder it is in.
+- Under each category is every original volume or bank, with its E-mu preset numbers and the names of the programs it became.
+
+Printing needs Pillow and Google Chrome or Chromium; the HTML is saved next to the PDF.
+
+Cover art is not in the repo. Put images in `art/` and name each one with `art = "art/<file>.jpg"` in the disc's entry in `discs.toml`. A CD without art gets a coloured tile. `art/SOURCES.txt` records where each downloaded cover came from.
 
 ## Adding discs: `discs.toml`
 
@@ -117,6 +129,7 @@ isosamp/extract.py  units -> mpc2emu common model
 isosamp/emu_out.py  E4B banks
 isosamp/akai_out.py AKP programs + WAVs
 isosamp/verify.py   read-back checks
+isosamp/sheet.py    PDF catalogue
 ```
 
 ## Licence
