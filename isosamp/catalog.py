@@ -143,7 +143,7 @@ def auto_group_names(units: list[Unit]) -> dict[str, str]:
         for n in names:
             for w in set(re.findall(r"[A-Z]{3,}", n.upper())) - _STOP:
                 counts[w] = counts.get(w, 0) + 1
-        best = max(counts.items(), key=lambda kv: (kv[1], len(kv[0])), default=(None, 0))
+        best = max(counts.items(), key=lambda kv: (kv[1], len(kv[0]), kv[0]), default=(None, 0))
         if best[0] and best[1] >= max(2, 0.4 * len(names)):
             out[part] = best[0].title()[:13]
         else:

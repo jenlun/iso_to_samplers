@@ -126,7 +126,7 @@ def cmd_verify(a) -> None:
     errs = []
     if (a.images / "emu").exists():
         errs += verify_emu(a.images)
-    if (a.out / "akai").exists():
+    if (a.out / "akai").exists() and (a.images / "akai").exists():
         errs += verify_akai(a.out, a.images)
     for e in errs[:50]:
         print("  " + e)

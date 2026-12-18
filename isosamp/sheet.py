@@ -82,7 +82,8 @@ def akai_images(img_dir: Path) -> dict[str, str]:
 
 # ── collect ─────────────────────────────────────────────────────────────────
 
-KIND = {"akai": "Akai S1000/S3000 CD", "e4b": "E-mu EOS CD", "eiii": "Emulator III CD"}
+KIND = {"akai": "Akai S1000/S3000 CD", "e4b": "E-mu EOS CD", "eiii": "Emulator III CD",
+        "akp": "Akai S5000/S6000 CD"}
 
 
 def collect(out: Path, images: Path, discs: list[Disc]) -> list[DiscPage]:
@@ -93,7 +94,8 @@ def collect(out: Path, images: Path, discs: list[Disc]) -> list[DiscPage]:
     for r in m.get("emu", []):
         emu_rows[r["disc"]].append(r)
     akai_rows = defaultdict(list)
-    for r in m.get("akai", []):
+    # Akai rows only count when their images are in this image folder
+    for r in (m.get("akai", []) if (images / "akai").exists() else []):
         akai_rows[r["disc"]].append(r)
 
     pages = []
@@ -102,8 +104,15 @@ def collect(out: Path, images: Path, discs: list[Disc]) -> list[DiscPage]:
             continue                      # not built yet
         units = d.scan()
         pg = DiscPage(d, KIND[units[0].kind] if units else "", len(units))
+        # the image JSONs say which group each unit's bank went into; that
+        # wins over a fresh scan, whose names could differ from the build's
+        built = {src: r["group"] for r in emu_rows[d.name] for _n, src in r["presets_list"]}
         for g, us in d.groups().items():
-            pg.groups[g] = Group(g, sources={u.key: Source(u.key) for u in us})
+            for u in us:
+                gn = built.get(u.key, g)
+                pg.groups.setdefault(gn, Group(gn, sources={})).sources[u.key] = Source(u.key)
+        for r in emu_rows[d.name]:
+            pg.groups.setdefault(r["group"], Group(r["group"], sources={}))
         for r in emu_rows[d.name]:
             g = pg.groups[r["group"]]
             img, slot = slots.get((r["folder"], r.get("file", r["bank"])), ("?", None))
@@ -116,7 +125,7 @@ def collect(out: Path, images: Path, discs: list[Disc]) -> list[DiscPage]:
                 if src in g.sources:
                     g.sources[src].emu.append((slot, min(idx), max(idx)))
         for r in akai_rows[d.name]:
-            g = pg.groups[r["group"]]
+            g = pg.groups.setdefault(r["group"], Group(r["group"]))
             g.akai_programs += 1
             top = r["folder"].split("/")[0]
             g.akai_folders.add("/".join(r["folder"].split("/")[1:]) or top)
