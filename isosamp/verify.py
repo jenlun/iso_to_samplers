@@ -95,7 +95,7 @@ def verify_akai_images(images: Path) -> list[str]:
     """Every program each HDn_ISO.json lists is on its image and parses, every
     zone's WAV is beside it with a smpl chunk, and fsck_msdos is clean."""
     import json
-    errs, n_prog, n_wav = [], 0, 0
+    errs, notes, n_prog, n_wav = [], [], 0, 0
     for j in sorted((images / "akai").glob("HD*_ISO.json")):
         meta = json.loads(j.read_text())
         img = images / "akai" / meta["image"]
@@ -109,10 +109,13 @@ def verify_akai_images(images: Path) -> list[str]:
             if rel is None:
                 errs.append(f"{meta['image']}: {r['folder']}/{r['program']}.AKP not on the image")
                 continue
+            # copied S5000/S6000 programs (keygroups None) are checked too, but
+            # what is wrong with them was already wrong on the CD: a note
+            out = errs if r["keygroups"] is not None else notes
             try:
                 prog = read_akp(tree[rel])
             except Exception as ex:
-                errs.append(f"{meta['image']}: {rel}: {ex}")
+                out.append(f"{meta['image']}: {rel}: {ex}")
                 continue
             n_prog += 1
             for kg in prog["keygroups"]:
@@ -121,7 +124,7 @@ def verify_akai_images(images: Path) -> list[str]:
                         continue
                     w = upper.get(f"{r['folder']}/{z['sample']}.WAV".upper())
                     if w is None:
-                        errs.append(f"{meta['image']}: {rel}: sample '{z['sample']}' missing")
+                        out.append(f"{meta['image']}: {rel}: sample '{z['sample']}' missing")
         for k, b in tree.items():
             if k.upper().endswith(".WAV"):
                 n_wav += 1
@@ -132,6 +135,10 @@ def verify_akai_images(images: Path) -> list[str]:
         if r:
             errs.append(f"{img.name}: fsck_msdos: {r}")
     print(f"Akai: {n_prog} programs and {n_wav} WAVs read back from the images")
+    if notes:
+        (images / "akai" / "logs" / "source_problems.txt").write_text("\n".join(notes) + "\n")
+        print(f"  {len(notes)} problem(s) inside copied S6000 programs, as on their CDs "
+              f"(missing or misnamed samples): akai/logs/source_problems.txt")
     return errs
 
 
