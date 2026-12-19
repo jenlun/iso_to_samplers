@@ -18,7 +18,7 @@ class Unit:
     """One loadable thing on a source disc: an Akai volume or an E-mu bank."""
     key: str            # "A/3001 G.PF 2" (Akai) or "Folder/Bank" (E-mu)
     name: str           # volume or bank name
-    kind: str           # "akai" | "e4b" | "eiii"
+    kind: str           # "akai" | "e4b" | "eiii" | "akp" | "roland"
     size: int           # bytes: an Akai volume's samples, an E-mu bank file
     ref: object         # VinSamLib Entry
     group: str = ""
@@ -45,13 +45,21 @@ class Disc:
         return self.path.is_dir()
 
     @property
+    def is_roland(self) -> bool:
+        """A Roland S-750/760/770 disc (no filesystem VinSamLib reads)."""
+        if not hasattr(self, "_roland"):
+            from .roland import is_roland
+            self._roland = not self.is_dir and is_roland(self.path)
+        return self._roland
+
+    @property
     def is_akai(self) -> bool:
         """Akai programs at the source (S1000/S3000 volumes or AKP folders)."""
         return self.is_dir or isinstance(self.volume, AkaiVolume)
 
     @property
     def volume(self):
-        if self.is_dir:
+        if self.is_dir or self.is_roland:
             return None
         if self._vol is None:
             cls = sniff(str(self.path))
@@ -84,9 +92,23 @@ class Disc:
                               n_samples=sum(p.suffix.lower() == ".wav" for p in files)))
         return units
 
+    def _scan_roland(self) -> list[Unit]:
+        """One unit per playable patch, keyed by its category: 'STR/STR:Vl mut vb 1a'."""
+        from .roland import category, patch_samples, playable, read_disc
+        disc = read_disc(str(self.path))
+        units = []
+        for pt in disc["patches"]:
+            if not playable(disc, pt):
+                continue
+            sids = patch_samples(disc, pt)
+            units.append(Unit(f"{category(pt['name'])}/{pt['name'].replace('/', '-')}", pt["name"],
+                              "roland", sum(disc["samples"][i]["audio_len"] for i in sids), pt,
+                              n_presets=1, n_samples=len(sids)))
+        return units
+
     def scan(self) -> list[Unit]:
         v = self.volume
-        units = self._scan_dir() if self.is_dir else []
+        units = self._scan_dir() if self.is_dir else self._scan_roland() if self.is_roland else []
         for folder in (v.list() if v else []):
             if self.is_akai:
                 ents = v.list(folder)

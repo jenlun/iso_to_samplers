@@ -1,0 +1,25 @@
+# A small Roland S-7xx set for checking the Roland reader on the E6400 Ultra
+# and the S6000 before the whole Roland library is converted.
+#   isosamp --config tests/hardware/roland_test.toml --out out/roland_test \
+#           --images out/roland_test/images build both
+# Each entry keeps a few categories (`skip` drops every other unit) chosen to
+# cover one thing each: drum maps, velocity layers, stereo pairs, chromatic
+# key splits.
+
+[[disc]]
+iso = "Roland/L-CDP-01 Drums and Cymbals.iso"
+name = "RT Drums and Cymbals"
+short = "RT Drums"
+skip = "^(?!(KIT|DRM)/)"          # drum kits: a different sample on each key, layers, stereo
+
+[[disc]]
+iso = "Roland/Roland L-CDX-02 Keyboard Instruments.iso"
+name = "RT Keyboard Instruments"
+short = "RT Keyboards"
+skip = "^(?!(PNO|BS|ORG|FLT)/)"   # pianos and basses: velocity layers; organ, flute: plain splits
+
+[[disc]]
+iso = "Roland/L-CDP-05 Solo Strings.iso"
+name = "RT Solo Strings"
+short = "RT Strings"
+skip = "^(?!(CMB/|STR/STR:Vl mut vb 1))"   # one sample per semitone, the case the key table was checked on

@@ -90,42 +90,47 @@ class Wavs:
 
 
 def _keygroups(preset, wavs: Wavs, log: list[str]) -> list[AkpKeygroup]:
-    kgs = []
+    """Zones grouped by key range, up to four per keygroup. Voices that share
+    an envelope and filter share keygroups too, so a stereo pair or a stack of
+    velocity layers held in separate voices lands in one keygroup."""
+    groups: dict[tuple, list] = {}
     for v in preset.voices:
-        by_range: dict[tuple[int, int], list] = {}
+        env = v.amp_env
+        cutoff = 100
+        if v.filter_type and v.filter_cutoff < FILTER_OFF_HZ:
+            cutoff = hz_to_cutoff(v.filter_cutoff)
+        res = int(round(12 * max(0.0, min(1.0, v.filter_resonance))))
+        sig = (seconds_to_env(env.attack), seconds_to_env(env.decay),
+               int(round(100 * max(0.0, min(1.0, env.sustain)))), seconds_to_env(env.release),
+               cutoff, res)
         for z in v.zones:
             if z.sample_name not in wavs.samples:
                 continue
             if z.hi_key < MIN_KEY:
                 log.append(f"{preset.name}: zone {z.lo_key}-{z.hi_key} below key {MIN_KEY} dropped")
                 continue
-            by_range.setdefault((max(MIN_KEY, z.lo_key), z.hi_key), []).append(z)
-        env = v.amp_env
-        cutoff = 100
-        if v.filter_type and v.filter_cutoff < FILTER_OFF_HZ:
-            cutoff = hz_to_cutoff(v.filter_cutoff)
-        for (lo, hi), zs in sorted(by_range.items()):
-            zs.sort(key=lambda z: (z.lo_vel, z.hi_vel))
-            for i in range(0, len(zs), 4):
-                azs = []
-                for z in zs[i:i + 4]:
-                    shift = z.coarse_tune + z.transpose
-                    wav, root = wavs.get(z.sample_name, z.root_key, shift)
-                    # The WAV plays at pitch on its smpl root; move that to the zone's root.
-                    cents = 100 * (root - z.root_key + shift) + z.fine_tune
-                    semi = int(round(cents / 100))
-                    azs.append(AkpZone(
-                        sample=wav, lovel=z.lo_vel, hivel=z.hi_vel,
-                        semi=semi, fine=max(-50, min(50, int(round(cents - 100 * semi)))),
-                        pan=int(round(50 * max(-1.0, min(1.0, z.pan)))),
-                        level=int(round(max(-100, min(100, z.volume)))),
-                        playback=_PLAY[wavs.samples[z.sample_name].loop_type]))
-                kgs.append(AkpKeygroup(
-                    lokey=lo, hikey=hi, zones=azs,
-                    attack=seconds_to_env(env.attack), decay=seconds_to_env(env.decay),
-                    sustain=int(round(100 * max(0.0, min(1.0, env.sustain)))),
-                    release=seconds_to_env(env.release), cutoff=cutoff,
-                    resonance=int(round(12 * max(0.0, min(1.0, v.filter_resonance))))))
+            groups.setdefault((max(MIN_KEY, z.lo_key), z.hi_key, sig), []).append(z)
+    kgs = []
+    for (lo, hi, sig), zs in sorted(groups.items(), key=lambda kv: kv[0][:2]):
+        attack, decay, sustain, release, cutoff, res = sig
+        zs.sort(key=lambda z: (z.lo_vel, z.hi_vel))
+        for i in range(0, len(zs), 4):
+            azs = []
+            for z in zs[i:i + 4]:
+                shift = z.coarse_tune + z.transpose
+                wav, root = wavs.get(z.sample_name, z.root_key, shift)
+                # The WAV plays at pitch on its smpl root; move that to the zone's root.
+                cents = 100 * (root - z.root_key + shift) + z.fine_tune
+                semi = int(round(cents / 100))
+                azs.append(AkpZone(
+                    sample=wav, lovel=z.lo_vel, hivel=z.hi_vel,
+                    semi=semi, fine=max(-50, min(50, int(round(cents - 100 * semi)))),
+                    pan=int(round(50 * max(-1.0, min(1.0, z.pan)))),
+                    level=int(round(max(-100, min(100, z.volume)))),
+                    playback=_PLAY[wavs.samples[z.sample_name].loop_type]))
+            kgs.append(AkpKeygroup(
+                lokey=lo, hikey=hi, zones=azs, attack=attack, decay=decay, sustain=sustain,
+                release=release, cutoff=cutoff, resonance=res))
     return kgs
 
 
