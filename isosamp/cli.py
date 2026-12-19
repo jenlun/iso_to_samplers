@@ -69,6 +69,12 @@ def build_emu(a, discs) -> None:
 
 
 def build_akai(a, discs) -> None:
+    if not a.no_images:
+        from .akai_images import build
+        rows = build(discs, a.out / "work" / "akai", a.images / "akai", a.gen, a.resume)
+        _manifest(a.out, "akai", rows)
+        _csv(a.out / "akai_report.csv", rows)
+        return
     from .akai_out import Names, write_folder
     root = a.out / "akai"
     shutil.rmtree(root, ignore_errors=True)
@@ -94,11 +100,6 @@ def build_akai(a, discs) -> None:
         dst = a.out / "akai_logs" / logf.relative_to(root)
         dst.parent.mkdir(parents=True, exist_ok=True)
         logf.replace(dst)
-    if a.no_images:
-        return
-    from sfm2samp.akai.program import build_images
-    for p in build_images(root, a.images / "akai", "ISO"):
-        print(f"  image {p}  ({p.stat().st_size / 2**20:.0f} MB)")
 
 
 def cmd_build(a) -> None:
@@ -122,11 +123,13 @@ def cmd_sheet(a) -> None:
 
 
 def cmd_verify(a) -> None:
-    from .verify import verify_akai, verify_emu
+    from .verify import verify_akai, verify_akai_images, verify_emu
     errs = []
     if (a.images / "emu").exists():
         errs += verify_emu(a.images)
-    if (a.out / "akai").exists() and (a.images / "akai").exists():
+    if list((a.images / "akai").glob("HD*_ISO.json")):
+        errs += verify_akai_images(a.images)
+    elif (a.out / "akai").exists() and (a.images / "akai").exists():
         errs += verify_akai(a.out, a.images)
     for e in errs[:50]:
         print("  " + e)
@@ -152,9 +155,9 @@ def main(argv=None) -> None:
     s.set_defaults(fn=cmd_scan)
     b = sub.add_parser("build", help="write banks/programs and disk images")
     b.add_argument("target", choices=["emu", "akai", "both"], nargs="?", default="both")
-    b.add_argument("--no-images", action="store_true", help="Akai: folders only, no images")
+    b.add_argument("--no-images", action="store_true", help="Akai: write the folder tree to out/akai, no images")
     b.add_argument("--resume", action="store_true",
-                   help="E-mu: keep finished images and skip the discs on them")
+                   help="keep finished images and skip what is on them")
     b.add_argument("--emu-disk-mb", type=int, default=4096,
                    help="largest EMU-fs image (4 GB is what mpc2emu has verified)")
     b.add_argument("--emu-fat", action="store_true",

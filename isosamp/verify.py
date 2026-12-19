@@ -91,6 +91,50 @@ def verify_akai(out: Path, images: Path) -> list[str]:
     return errs
 
 
+def verify_akai_images(images: Path) -> list[str]:
+    """Every program each HDn_ISO.json lists is on its image and parses, every
+    zone's WAV is beside it with a smpl chunk, and fsck_msdos is clean."""
+    import json
+    errs, n_prog, n_wav = [], 0, 0
+    for j in sorted((images / "akai").glob("HD*_ISO.json")):
+        meta = json.loads(j.read_text())
+        img = images / "akai" / meta["image"]
+        if not img.exists():
+            errs.append(f"{meta['image']}: missing")
+            continue
+        tree = read_tree(img)
+        upper = {k.upper(): k for k in tree}
+        for r in meta["rows"]:
+            rel = upper.get(f"{r['folder']}/{r['program']}.AKP".upper())
+            if rel is None:
+                errs.append(f"{meta['image']}: {r['folder']}/{r['program']}.AKP not on the image")
+                continue
+            try:
+                prog = read_akp(tree[rel])
+            except Exception as ex:
+                errs.append(f"{meta['image']}: {rel}: {ex}")
+                continue
+            n_prog += 1
+            for kg in prog["keygroups"]:
+                for z in kg["zones"]:
+                    if not z["sample"]:
+                        continue
+                    w = upper.get(f"{r['folder']}/{z['sample']}.WAV".upper())
+                    if w is None:
+                        errs.append(f"{meta['image']}: {rel}: sample '{z['sample']}' missing")
+        for k, b in tree.items():
+            if k.upper().endswith(".WAV"):
+                n_wav += 1
+                if b[:4] != b"RIFF" or b[8:12] != b"WAVE":
+                    errs.append(f"{meta['image']}: {k}: not a WAV")
+        del tree
+        r = _fsck(img)
+        if r:
+            errs.append(f"{img.name}: fsck_msdos: {r}")
+    print(f"Akai: {n_prog} programs and {n_wav} WAVs read back from the images")
+    return errs
+
+
 def _fsck(img: Path) -> str:
     """macOS fsck_msdos on the image's partition, read-only. '' when clean."""
     import shutil

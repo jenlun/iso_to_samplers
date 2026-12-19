@@ -129,7 +129,7 @@ def collect(out: Path, images: Path, discs: list[Disc]) -> list[DiscPage]:
             g.akai_programs += 1
             top = r["folder"].split("/")[0]
             g.akai_folders.add("/".join(r["folder"].split("/")[1:]) or top)
-            pg.akai_where.add((akai_img.get(top, "?"), top))
+            pg.akai_where.add((r.get("image") or akai_img.get(top, "?"), top))
             if r["source"] in g.sources:
                 g.sources[r["source"]].programs.append(r["program"])
         # E-mu-only discs without Akai rows still list their preset names
@@ -148,6 +148,9 @@ def collect(out: Path, images: Path, discs: list[Disc]) -> list[DiscPage]:
 
 CSS = BASE_CSS + """
 .tile .cap span.k { color: #999; }
+a.tile, a.chip, a.back { color: inherit; text-decoration: none; display: block; }
+a.chip { display: inline-block; color: #fff; }
+a.back { flex: none; }
 .grid { grid-template-columns: repeat(5, 1fr); }
 .grp { margin: 3.2mm 0 1mm; break-inside: avoid; break-after: avoid; display: flex; gap: 3mm;
        align-items: baseline; border-bottom: .8pt solid currentColor; padding-bottom: .6mm; }
@@ -200,9 +203,10 @@ def render(pages: list[DiscPage]) -> str:
     n_banks = sum(p.n_banks for p in pages)
     mb = sum(b["mb"] for p in pages for g in p.groups.values() for b in g.emu_banks)
     tiles = "".join(
-        f'<div class="tile">{_art("img", p)}<div class="cap"><b>{e(p.disc.name)}</b>'
+        f'<a class="tile" href="#d{i}">{_art("img", p)}<div class="cap"><b>{e(p.disc.name)}</b>'
         f'<span>{e(p.kind)}</span><span>{p.n_banks} E-mu banks · {p.n_programs} Akai programs</span>'
-        f'</div></div>' for p in pages)
+        f'</div></a>' for i, p in enumerate(pages))
+    anchor = {id(p): i for i, p in enumerate(pages)}
 
     def diskmap(title: str, attr: str) -> str:
         disks: dict[str, list[DiscPage]] = defaultdict(list)
@@ -211,14 +215,14 @@ def render(pages: list[DiscPage]) -> str:
                 disks[img].append(p)
         rows = [f"<div><h2>{title}</h2>"]
         for img in sorted(disks, key=lambda s: int(re.sub(r"\D", "", s) or 0)):
-            chips = "".join(f'<span class="chip" style="background:{_rgb(p.color)}">{e(p.disc.name)}</span>'
-                            for p in disks[img])
+            chips = "".join(f'<a class="chip" href="#d{anchor[id(p)]}" style="background:{_rgb(p.color)}">'
+                            f'{e(p.disc.name)}</a>' for p in disks[img])
             rows.append(f'<div class="disk"><div class="hd">{e(img)}_ISO.hda <span>· '
                         f'{len(disks[img])} discs</span></div><div class="chips">{chips}</div></div>')
         return "".join(rows) + "</div>"
 
     cover = f"""
-<section class="page cover">
+<section class="page cover" id="top">
   <h1>Sample CDs on hardware</h1>
   <div class="sub">Akai and E-mu library CDs reorganised for the E-mu E6400 Ultra and the Akai S6000 ·
     generated {date.today():%Y-%m-%d}</div>
@@ -246,7 +250,7 @@ def render(pages: list[DiscPage]) -> str:
 </section>"""
 
     out = []
-    for p in pages:
+    for i, p in enumerate(pages):
         is_akai = p.kind.startswith("Akai")
         body = []
         for g in p.groups.values():
@@ -275,9 +279,9 @@ def render(pages: list[DiscPage]) -> str:
             body.append('<table><thead><tr><th>Source</th><th>E-mu</th><th>Programs</th></tr></thead>'
                         f'<tbody>{"".join(rows)}</tbody></table>')
         out.append(f"""
-<section class="page">
+<section class="page" id="d{i}">
   <div class="head" style="background:{_rgb(p.color)}">
-    {_art("art", p)}
+    <a class="back" href="#top" title="Back to all CDs">{_art("art", p)}</a>
     <div class="txt"><h1>{e(p.disc.name)}</h1>
       <div class="meta">{e(p.kind)} · {p.n_units} {"volumes" if is_akai else "banks"} ·
         {len(p.groups)} categories · {e(p.disc.iso)}</div>

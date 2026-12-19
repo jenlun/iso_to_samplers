@@ -42,7 +42,7 @@ It needs these checkouts next to this folder:
 isosamp scan                  # how each disc will be grouped (-v lists every volume)
 isosamp build                 # E-mu banks + Akai programs + images -> out/
 isosamp --images /Volumes/Media/Sounds/Hardware build emu --resume
-                              # E-mu only, images on another disk; --resume skips finished images
+                              # images on another disk; --resume skips finished images (emu or akai)
 isosamp verify                # read everything back and check it
 isosamp sheet                 # out/Sample CDs.pdf: printable catalogue with cover art
 isosamp --disc "Library 1" build akai   # just one disc
@@ -58,27 +58,28 @@ The library folder can contain:
 
 ```
 out/emu/<folder>/<bank>.E4B          (+ <bank>.log with conversion warnings)
-out/akai/<disc>/<group>/*.AKP *.WAV
 out/images/emu/HDn_ISO.hda           EMU-fs, about 4 GB each (--emu-disk-mb)
 out/images/emu/HDn_ISO.json          which discs and banks each image holds
-out/images/akai/HDn_ISO.hda          FAT16, up to 2 GB each
+out/images/akai/HDn_ISO.hda          FAT16, up to 2 GB each; <disc>/<group>/*.AKP *.WAV
+out/images/akai/HDn_ISO.json         which folders and programs each image holds
+out/akai/<disc>/<group>/             only with --no-images: the Akai tree as plain folders
 out/emu_report.csv, out/akai_report.csv, out/akai_logs/
 ```
 
 On the ZuluSCSI card, rename an image to `HD<ID>_512.hda`.
 
-### E-mu images are built in batches
+### Images are built in batches
 
-The whole library does not fit on one disk twice over, so `build emu` works through it one batch at a time:
-1. Banks are written to `out/work/` one disc at a time.
-2. Once the next disc would overflow the current image (`--emu-disk-mb`, default 4096), the batch becomes `HDn_ISO.hda` in the image folder.
-3. Every bank is read back from the image and compared byte for byte, and only then are the bank files deleted.
+The whole library does not fit on one disk twice over, so `build` works through it one batch at a time, for both samplers:
+1. Banks (E-mu, one disc at a time) or folders (Akai, one category at a time) are written to `out/work/`.
+2. Once the next one would overflow the current image (E-mu: `--emu-disk-mb`, default 4096; Akai: 2 GB, the FAT16 limit), the batch becomes `HDn_ISO.hda` in the image folder. An Akai CD can therefore span two disks; the catalogue says which disk each category is on.
+3. Every file is read back from the image and compared byte for byte (Akai images also go through `fsck_msdos`), and only then are the work files deleted.
 4. `HDn_ISO.json` beside the image records what it holds. `--resume` uses these files to skip finished discs after an interruption, and `sheet` builds the catalogue from them.
 
 ## The catalogue
 
 `isosamp sheet` makes `out/Sample CDs.pdf`, which you can print and keep next to the samplers. Run it after `build`.
-- The first page is a cover with every CD's artwork, followed by a page showing which disk image holds which CD.
+- The first page is a cover with every CD's artwork, followed by a page showing which disk image holds which CD. In the PDF, each cover and disk-map entry links to that CD's page, and the artwork at the top of a CD's page links back.
 - Each CD then gets its own pages. Every category says which E-mu bank and Akai folder it is in.
 - Under each category is every original volume or bank, with its E-mu preset numbers and the names of the programs it became.
 
@@ -108,7 +109,7 @@ Group names become E-mu bank names. A group that would go over `--bank-mb` (defa
 - **Akai and EIII sources** go through mpc2emu's common model and `write_e4b`. The Akai and EIII parameter mappings are mpc2emu's, measured on an E4XT and an S3000XL.
 - **E4B sources are never re-encoded.** A bank that stays whole is copied byte for byte. Merged banks are put together by VinSamLib's assembler, which copies preset and sample chunks verbatim.
 
-**Akai output** (every source goes through the common model)
+**Akai output** (S5000/S6000 CDs are copied unchanged; every other source goes through the common model)
 - Each preset becomes one program. A voice's zones are grouped by key range into keygroups of up to 4 velocity zones.
 - Each keygroup carries the voice's amp envelope, its low-pass cutoff and resonance, and the zones' tuning, pan and level.
 - The root and loop go in each WAV's `smpl` chunk. A WAV is rooted at the key most of its zones use. A zone more than 36 semitones from that gets its own copy, which only happens in drum maps.
