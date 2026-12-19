@@ -45,7 +45,7 @@ isosamp build                 # E-mu banks + Akai programs + images -> out/
 isosamp --images /Volumes/Media/Sounds/Hardware build emu --resume
                               # images on another disk; --resume skips finished images (emu or akai)
 isosamp verify                # read everything back and check it
-isosamp sheet                 # out/Sample CDs.pdf: printable catalogue with cover art
+isosamp sheet                 # out/<source> CDs.pdf: one printable catalogue per source
 isosamp --disc "Library 1" build akai   # just one disc
 ```
 
@@ -55,17 +55,24 @@ The library folder can contain:
 - disc images (`.iso`, or `.dmg` for an E-mu disc), loose or in subfolders such as `AKAI/`, `EIII/` and `EIV/`;
 - extracted S5000/S6000 CDs, i.e. folders of `.AKP` and `.WAV` files. Their programs go through an AKP reader to become E-mu banks.
 
-`build` writes:
+### One set of images per source
+
+Each source (the CD's original format) gets its own set of images and its own catalogue, so you can load the Akai CDs, E-mu CDs and Roland CDs as separate sets of disks.
+- The `[sources]` table in `discs.toml` maps library folders to sources: `AKAI/` to Akai, `EIII/` and `EIV/` to E-mu, and `Roland/` to Roland.
+- A folder that the table does not list becomes a source of its own, named after the folder. A new format then needs only its own folder and a reader.
+
+`build` writes, for each source:
 
 ```
-out/emu/<folder>/<bank>.E4B          (+ <bank>.log with conversion warnings)
-out/images/emu/HDn_ISO.hda           EMU-fs, about 4 GB each (--emu-disk-mb)
-out/images/emu/HDn_ISO.json          which discs and banks each image holds
-out/images/akai/HDn_ISO.hda          FAT16, up to 2 GB each; <disc>/<group>/*.AKP *.WAV
-out/images/akai/HDn_ISO.json         which folders and programs each image holds
-out/akai/<disc>/<group>/             only with --no-images: the Akai tree as plain folders
-out/emu_report.csv, out/akai_report.csv, out/akai_logs/
+out/images/<source> CDs/emu/HDn_ISO.hda    EMU-fs, about 4 GB each (--emu-disk-mb)
+out/images/<source> CDs/emu/HDn_ISO.json   which discs and banks each image holds
+out/images/<source> CDs/akai/HDn_ISO.hda   FAT16, up to 2 GB each; <disc>/<group>/*.AKP *.WAV
+out/images/<source> CDs/akai/HDn_ISO.json  which folders and programs each image holds
+out/<source> CDs/                          manifest.json, emu_report.csv, akai_report.csv
+out/<source> CDs/akai/<disc>/<group>/      only with --no-images: the Akai tree as plain folders
 ```
+
+Each set numbers its images from HD1.
 
 On the ZuluSCSI card, rename an image to `HD<ID>_512.hda`.
 
@@ -79,7 +86,7 @@ The whole library does not fit on one disk twice over, so `build` works through 
 
 ## The catalogue
 
-`isosamp sheet` makes `out/Sample CDs.pdf`, which you can print and keep next to the samplers. Run it after `build`.
+`isosamp sheet` makes one catalogue per source, `out/Akai CDs.pdf`, `out/E-mu CDs.pdf` and `out/Roland CDs.pdf`, which you can print and keep next to the samplers. Run it after `build`.
 - The first page is a cover with every CD's artwork, followed by a page showing which disk image holds which CD. In the PDF, each cover and disk-map entry links to that CD's page, and the artwork at the top of a CD's page links back.
 - Each CD then gets its own pages. Every category says which E-mu bank and Akai folder it is in.
 - Under each category is every original volume or bank, with its E-mu preset numbers and the names of the programs it became.

@@ -26,7 +26,7 @@ def cmd_scan(a) -> None:
     for d in load_discs(a.config, a.library, a.disc):
         units = d.scan()
         kinds = sorted({u.kind for u in units})
-        print(f"\n## {d.name}  ({d.iso}; {', '.join(kinds)}; {len(units)} units, "
+        print(f"\n## {d.name}  ({d.source}: {d.iso}; {', '.join(kinds)}; {len(units)} units, "
               f"{_mb(sum(u.size for u in units)).strip()})")
         for b in emu_plan(d, a.bank_mb):
             print(f"  E-mu  {b.folder}/{b.name:16} {_mb(b.size)}  {len(b.units):3} unit(s)")
@@ -102,27 +102,53 @@ def build_akai(a, discs) -> None:
         logf.replace(dst)
 
 
+def by_source(a, discs=None):
+    """(source, its discs, a copy of the arguments pointed at its own folders).
+    Each source is a set of images and a catalogue of its own:
+    <images>/<source> CDs/{emu,akai}, out/<source> CDs/ for the manifest,
+    reports and work files."""
+    discs = load_discs(a.config, a.library, a.disc) if discs is None else discs
+    for src in dict.fromkeys(d.source for d in discs):
+        sa = argparse.Namespace(**vars(a))
+        sa.out = a.out / f"{src} CDs"
+        sa.images = a.images / f"{src} CDs"
+        sa.out.mkdir(parents=True, exist_ok=True)
+        yield src, [d for d in discs if d.source == src], sa
+
+
 def cmd_build(a) -> None:
-    discs = load_discs(a.config, a.library, a.disc)
-    for d in discs:
-        d.scan()
-    if a.target in ("emu", "both"):
-        print("E-mu banks")
-        build_emu(a, discs)
-    if a.target in ("akai", "both"):
-        print("Akai programs")
-        build_akai(a, discs)
+    for src, discs, sa in by_source(a):
+        for d in discs:
+            d.scan()
+        if a.target in ("emu", "both"):
+            print(f"{src} CDs: E-mu banks")
+            build_emu(sa, discs)
+        if a.target in ("akai", "both"):
+            print(f"{src} CDs: Akai programs")
+            build_akai(sa, discs)
 
 
 def cmd_sheet(a) -> None:
     from .sheet import write_sheet
-    if not (a.out / "manifest.json").exists():
-        raise SystemExit("run `isosamp build` first")
-    p = write_sheet(a.out, a.images, load_discs(a.config, a.library, a.disc), a.out / "Sample CDs.pdf")
-    print(p)
+    for src, discs, sa in by_source(a):
+        if not (sa.out / "manifest.json").exists():
+            print(f"{src} CDs: not built, no catalogue")
+            continue
+        print(write_sheet(sa.out, sa.images, discs, a.out / f"{src} CDs.pdf", src))
 
 
 def cmd_verify(a) -> None:
+    errs = []
+    for src, _discs, sa in by_source(a):
+        print(f"{src} CDs")
+        errs += [f"{src}: {e}" for e in _verify(sa)]
+    for e in errs[:50]:
+        print("  " + e)
+    print(f"{len(errs)} problem(s)")
+    raise SystemExit(1 if errs else 0)
+
+
+def _verify(a) -> list[str]:
     from .verify import verify_akai, verify_akai_images, verify_emu
     errs = []
     if (a.images / "emu").exists():
@@ -131,10 +157,7 @@ def cmd_verify(a) -> None:
         errs += verify_akai_images(a.images)
     elif (a.out / "akai").exists() and (a.images / "akai").exists():
         errs += verify_akai(a.out, a.images)
-    for e in errs[:50]:
-        print("  " + e)
-    print(f"{len(errs)} problem(s)")
-    raise SystemExit(1 if errs else 0)
+    return errs
 
 
 def main(argv=None) -> None:
@@ -145,7 +168,8 @@ def main(argv=None) -> None:
     ap.add_argument("--out", type=Path, default=ROOT / "out",
                     help="reports, manifest and work files")
     ap.add_argument("--images", type=Path, default=None,
-                    help="where the disk images go (default <out>/images)")
+                    help="where the disk images go, one folder per source "
+                         "(default <out>/images)")
     ap.add_argument("--disc", action="append", help="only discs whose name contains this")
     ap.add_argument("--bank-mb", type=int, default=96,
                     help="largest E-mu bank built by merging (MiB of samples)")

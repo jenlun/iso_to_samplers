@@ -198,7 +198,7 @@ def _src_cell(key: str, is_akai: bool) -> str:
     return e(tail.strip() or key)
 
 
-def render(pages: list[DiscPage]) -> str:
+def render(pages: list[DiscPage], source: str) -> str:
     n_prog = sum(p.n_programs for p in pages)
     n_banks = sum(p.n_banks for p in pages)
     mb = sum(b["mb"] for p in pages for g in p.groups.values() for b in g.emu_banks)
@@ -223,8 +223,8 @@ def render(pages: list[DiscPage]) -> str:
 
     cover = f"""
 <section class="page cover" id="top">
-  <h1>Sample CDs on hardware</h1>
-  <div class="sub">Akai and E-mu library CDs reorganised for the E-mu E6400 Ultra and the Akai S6000 ·
+  <h1>{e(source)} CDs on hardware</h1>
+  <div class="sub">{e(source)} sample CDs reorganised for the E-mu E6400 Ultra and the Akai S6000 ·
     generated {date.today():%Y-%m-%d}</div>
   <div class="stats"><div><b>{len(pages)}</b>CDs</div><div><b>{n_banks}</b>E-mu banks</div>
     <div><b>{n_prog:,}</b>Akai programs</div><div><b>{mb / 1024:.1f} GB</b>of samples</div></div>
@@ -245,7 +245,7 @@ def render(pages: list[DiscPage]) -> str:
     <p><b>Programs</b> are the names on the S6000, in the category's folder; they are also the E-mu
        preset names. A name that appears twice in a folder gets <span class="mono">_2</span> on the Akai.</p>
     <p>Disk images go on the ZuluSCSI card as <span class="mono">HD&lt;ID&gt;_512.hda</span>; the names here
-       are the files in <span class="mono">out/images</span>.</p>
+       are the files in <span class="mono">{e(source)} CDs/emu</span> and <span class="mono">{e(source)} CDs/akai</span>.</p>
   </div>
 </section>"""
 
@@ -291,12 +291,12 @@ def render(pages: list[DiscPage]) -> str:
   {"".join(body)}
 </section>""")
 
-    return (f'<!doctype html><html><head><meta charset="utf-8"><title>Sample CDs on hardware</title>'
+    return (f'<!doctype html><html><head><meta charset="utf-8"><title>{e(source)} CDs on hardware</title>'
             f'<style>{CSS}</style></head><body>{cover}{"".join(out)}</body></html>')
 
 
-def write_sheet(out: Path, images: Path, discs: list[Disc], dest: Path) -> Path:
+def write_sheet(out: Path, images: Path, discs: list[Disc], dest: Path, source: str) -> Path:
     html_path = dest.with_suffix(".html")
-    html_path.write_text(render(collect(out, images, discs)), encoding="utf-8")
+    html_path.write_text(render(collect(out, images, discs), source), encoding="utf-8")
     to_pdf(html_path, dest)
     return dest

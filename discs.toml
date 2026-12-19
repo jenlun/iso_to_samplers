@@ -18,6 +18,16 @@
 #   S5000/S6000 CD (a folder of .AKP and .WAV files) can be given as a folder.
 #   Akai discs without rules are grouped by partition, each named after the
 #   word most of its volumes share, or else after its first volume ("A Conga").
+
+# Each source gets its own set of images and its own catalogue:
+# <images>/<source> CDs/{emu,akai}/ and out/<source> CDs.pdf. The key is the
+# library folder (the first part of iso). A folder not listed here becomes a
+# source named after the folder.
+[sources]
+AKAI = "Akai"
+EIII = "E-mu"
+EIV = "E-mu"
+Roland = "Roland"
 #
 # Run `isosamp scan` after editing to see the result.
 

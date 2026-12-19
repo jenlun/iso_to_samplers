@@ -36,6 +36,7 @@ class Disc:
     rules: list[tuple[str, re.Pattern]] = field(default_factory=list)
     skip: re.Pattern | None = None
     art: Path | None = None
+    source: str = ""               # which image set and catalogue: [sources] in discs.toml
     units: list[Unit] = field(default_factory=list)
     _vol: object = None
 
@@ -177,6 +178,7 @@ def auto_group_names(units: list[Unit]) -> dict[str, str]:
 
 def load_discs(config: Path, library: Path, only: list[str] | None = None) -> list[Disc]:
     cfg = tomllib.loads(config.read_text())
+    sources = cfg.get("sources", {})
     discs = []
     for d in cfg.get("disc", []):
         if only and not any(o.lower() in (d["iso"] + d["name"] + d["short"]).lower() for o in only):
@@ -192,7 +194,10 @@ def load_discs(config: Path, library: Path, only: list[str] | None = None) -> li
             merge=d.get("merge", "auto"),
             rules=[(g, re.compile(rx)) for g, rx in d.get("groups", [])],
             skip=re.compile(d["skip"]) if d.get("skip") else None,
-            art=config.parent / d["art"] if d.get("art") else None))
+            art=config.parent / d["art"] if d.get("art") else None,
+            # the library folder the disc is in; a folder [sources] does not
+            # name is a source of its own
+            source=sources.get(Path(d["iso"]).parts[0], Path(d["iso"]).parts[0])))
     # By name, so the catalogue and the images run alphabetically whatever
     # order discs.toml lists them in; numbers compare as numbers (Vol. 2 < Vol. 10).
     discs.sort(key=lambda d: [int(t) if t.isdigit() else t.casefold()
