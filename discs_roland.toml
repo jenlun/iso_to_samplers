@@ -1,0 +1,200 @@
+# Roland S-750/760/770 CDs. Not built yet: merge into discs.toml once the
+# hardware test (tests/hardware/ROLAND_TEST.md) passes. Patches are grouped by
+# Roland's category prefix (STR, PNO, KIT...). Left out: L-CD1 and LCD1 (S-50/S-550
+# format, not read), LA Composer vol. 3 (no patches).
+
+[[disc]]
+iso = "Roland/Best Service - XXL - Analog Dreams (S7xx).iso"
+name = "XXL Analog Dreams"
+art = "art/analog-dreams.jpg"
+short = "XXL Analog Drms"
+
+[[disc]]
+iso = "Roland/East West - Scoring Tools.iso"
+name = "Scoring Tools"
+art = "art/scoring-tools.jpg"
+short = "Scoring Tools"
+
+[[disc]]
+iso = "Roland/East West - Smoov Grooves.iso"
+name = "Smoov Grooves"
+art = "art/smoov-grooves.jpg"
+short = "Smoov Grooves"
+
+[[disc]]
+iso = "Roland/JMD - S-760.iso"
+name = "JMD S-760"
+short = "JMD S-760"
+
+# skipped: L-CD1 S-50 Factory Library.iso
+[[disc]]
+iso = "Roland/L-CDP-01 Drums and Cymbals.iso"
+name = "Roland Drums and Cymbals"
+art = "art/roland-lcdp-01.jpg"
+short = "L-CDP-01 Drums a"
+
+[[disc]]
+iso = "Roland/L-CDP-02 Guitar and Bass.iso"
+name = "Roland Guitar and Bass"
+art = "art/roland-lcdp-02.jpg"
+short = "L-CDP-02 Guitar"
+
+[[disc]]
+iso = "Roland/L-CDP-03 Orchestral Perc.iso"
+name = "Roland Orchestral Perc"
+short = "L-CDP-03 Orchest"
+
+[[disc]]
+iso = "Roland/L-CDP-04 Orchestral Winds.iso"
+name = "Roland Orchestral Winds"
+art = "art/roland-lcdp-04.jpg"
+short = "L-CDP-04 Orchest"
+
+[[disc]]
+iso = "Roland/L-CDP-05 Solo Strings.iso"
+name = "Roland Solo Strings"
+art = "art/roland-lcdp-05.jpg"
+short = "L-CDP-05 Solo St"
+
+[[disc]]
+iso = "Roland/L-CDP-06 Brass Sections.iso"
+name = "Roland Brass Sections"
+art = "art/roland-lcdp-06.jpg"
+short = "L-CDP-06 Brass S"
+
+[[disc]]
+iso = "Roland/L-CDP-07 Super Sax.iso"
+name = "Roland Super Sax"
+art = "art/roland-lcdp-07.jpg"
+short = "L-CDP-07 Super S"
+
+[[disc]]
+iso = "Roland/L-CDP-08 Symphony Orchestra.iso"
+name = "Roland Symphony Orchestra"
+art = "art/roland-lcdp-08.jpg"
+short = "L-CDP-08 Symphon"
+
+[[disc]]
+iso = "Roland/L-CDP-09 Keys of the 60s and 70s 1.iso"
+name = "Roland Keys of the 60s and 70s 1"
+art = "art/roland-lcdp-09.jpg"
+short = "L-CDP-09 Keys of"
+
+[[disc]]
+iso = "Roland/L-CDP-10 Keys of the 60s and 70s 2.iso"
+name = "Roland Keys of the 60s and 70s 2"
+art = "art/roland-lcdp-10.jpg"
+short = "L-CDP-10 Keys of"
+
+[[disc]]
+iso = "Roland/L-CDP-11 Africa 1.iso"
+name = "Roland Africa 1"
+art = "art/roland-lcdp-11.jpg"
+short = "L-CDP-11 Africa"
+
+[[disc]]
+iso = "Roland/L-CDP-12 Solo Brass.iso"
+name = "Roland Solo Brass"
+art = "art/roland-lcdp-12.jpg"
+short = "L-CDP-12 Solo Br"
+
+[[disc]]
+iso = "Roland/L-CDP-13 String Sections.iso"
+name = "Roland String Sections"
+art = "art/roland-lcdp-13.jpg"
+short = "L-CDP-13 String"
+
+[[disc]]
+iso = "Roland/L-CDP-14 Africa 2.iso"
+name = "Roland Africa 2"
+art = "art/roland-lcdp-11.jpg"
+short = "L-CDP-14 Africa"
+
+[[disc]]
+iso = "Roland/NorthStar - Global Instruments - Volume 1 (S7xx).iso"
+name = "Global Instruments 1"
+art = "art/global-instruments.jpg"
+short = "Global Instr 1"
+
+[[disc]]
+iso = "Roland/NorthStar - Global Instruments - Volume 2 (S7xx).iso"
+name = "Global Instruments 2"
+art = "art/global-instruments.jpg"
+short = "Global Instr 2"
+
+[[disc]]
+iso = "Roland/Northstar - Drumscapes Roland.iso"
+name = "Drumscapes"
+art = "art/drumscapes.jpg"
+short = "Drumscapes"
+
+[[disc]]
+iso = "Roland/Roland - Bass Coma X7.iso"
+name = "Bass Coma X7"
+short = "Bass Coma X7"
+
+[[disc]]
+iso = "Roland/Roland - Brass, Strings, Hits and Combos.iso"
+name = "Brass Strings Hits & Combos"
+short = "Brass Str Hits"
+
+[[disc]]
+iso = "Roland/Roland - LA Composer vol. 1.iso"
+name = "LA Composer 1"
+short = "LA Composer 1"
+
+[[disc]]
+iso = "Roland/Roland - LA Composer vol. 2.iso"
+name = "LA Composer 2"
+short = "LA Composer 2"
+
+# skipped: Roland - LA Composer vol. 3.iso
+[[disc]]
+iso = "Roland/Roland - LA Composer vol. 4.iso"
+name = "LA Composer 4"
+short = "LA Composer 4"
+
+[[disc]]
+iso = "Roland/Roland - LCDC Composer, Jazz Vol. 1.iso"
+name = "Roland Jazz Vol. 1"
+art = "art/roland-lcdc-jazz.jpg"
+short = "Roland Jazz 1"
+
+[[disc]]
+iso = "Roland/Roland L-CDX-01 Rythm Section Instruments.iso"
+name = "Roland Rhythm Section Instruments"
+short = "L-CDX-01 Rhythm"
+
+[[disc]]
+iso = "Roland/Roland L-CDX-02 Keyboard Instruments.iso"
+name = "Roland Keyboard Instruments"
+art = "art/roland-lcdx-02.jpg"
+short = "L-CDX-02 Keys"
+
+[[disc]]
+iso = "Roland/Roland L-CDX-03 Brass and Woodwinds Disk 1.iso"
+name = "Roland Brass & Woodwinds 1"
+short = "L-CDX-03 Brass 1"
+
+[[disc]]
+iso = "Roland/Roland L-CDX-03 Brass and Woodwinds Disk 2.iso"
+name = "Roland Brass & Woodwinds 2"
+short = "L-CDX-03 Brass 2"
+
+# skipped: Roland LCD1.iso
+[[disc]]
+iso = "Roland/S-760_UK_Samples_David_Marshall.iso"
+name = "S-760 UK Samples (David Marshall)"
+short = "S-760 UK Samples"
+
+[[disc]]
+iso = "Roland/Sound & Vision - Gigapack I CD 1 (Roland).iso"
+name = "Gigapack 1"
+art = "art/gigapack.jpg"
+short = "Gigapack 1"
+
+[[disc]]
+iso = "Roland/Sound & Vision - Gigapack I CD 2 (Roland).iso"
+name = "Gigapack 2"
+art = "art/gigapack.jpg"
+short = "Gigapack 2"

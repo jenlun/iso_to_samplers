@@ -9,17 +9,20 @@
 [[disc]]
 iso = "Roland/L-CDP-01 Drums and Cymbals.iso"
 name = "RT Drums and Cymbals"
+art = "../../art/roland-lcdp-01.jpg"
 short = "RT Drums"
 skip = "^(?!(KIT|DRM)/)"          # drum kits: a different sample on each key, layers, stereo
 
 [[disc]]
 iso = "Roland/Roland L-CDX-02 Keyboard Instruments.iso"
 name = "RT Keyboard Instruments"
+art = "../../art/roland-lcdx-02.jpg"
 short = "RT Keyboards"
 skip = "^(?!(PNO|BS|ORG|FLT)/)"   # pianos and basses: velocity layers; organ, flute: plain splits
 
 [[disc]]
 iso = "Roland/L-CDP-05 Solo Strings.iso"
 name = "RT Solo Strings"
+art = "../../art/roland-lcdp-05.jpg"
 short = "RT Strings"
 skip = "^(?!(CMB/|STR/STR:Vl mut vb 1))"   # one sample per semitone, the case the key table was checked on
