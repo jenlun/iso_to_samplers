@@ -14,6 +14,10 @@ isosamp --config tests/hardware/roland_test.toml --out out/roland_test \
 
 On the ZuluSCSI card, rename each image to `HD<ID>_512.hda`. `out/roland_test/Sample CDs.pdf` lists every preset and program.
 
+## Round 3
+
+Round 2 still had gaps and pitch changes inside samples, for example in `FLT:MtrnFltB` in Keyboard Instruments. Twelve discs reserve clusters 2–115 for the system, and on those the audio started 114 clusters (about 1 MB) later than it was read. Every disc is now read the same way. The loop points join cleanly at that offset on all 34 discs, which they did not before.
+
 ## Round 2: what changed since the first test
 
 1. **Samples read from the right place.** Round 1 heard several notes one after another inside one sound. The cause was that the audio was taken as the samples laid end to end on the disc. On Solo Strings, 716 of its 890 samples are not stored in that order. Each sample is now read through the disc's sample directory and cluster chain (FAT). The start point is trimmed, and ping-pong loops are carried.

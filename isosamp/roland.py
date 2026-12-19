@@ -4,11 +4,13 @@ AUDIO. Each sample's audio is a chain of 9216-byte clusters. The sample
 directory (32-byte entries from 0xCD800, one per sample record) gives the first
 cluster (word 6) and the cluster count (word 7); the FAT (LE16 from 0x80800)
 links the clusters, 0xFFF8 ending a chain. Cluster c sits at
-0x2B5800 + (c - c0) * 9216, where c0 is the first cluster the FAT does not mark
-reserved (0xFFFE/0xFFFD): 2 on most discs, 116 on others. mpc2emu instead takes
-the audio as the record sizes laid end to end, which only holds where the
-samples were written in record order: on 12 of the 34 discs they were not, and
-a sample then played the tail of one note and the start of the next ones.
+0x2B5800 + (c - 2) * 9216 on every disc: on discs whose FAT marks clusters
+2..115 reserved those clusters still take their space, so audio starts at
+cluster 116 (checked by loop points: they join seamlessly at exactly this
+offset and nowhere near it). mpc2emu takes the audio as the record sizes laid
+end to end from 0x2B5800, which is wrong on those discs and on discs not
+written in record order; either way a sample played the tail of one note, a
+gap, and the start of the next.
 
 KEYS. mpc2emu reads the samples and the partials (a partial is up to four
 velocity or stereo zones of one sample each) but not which partial plays on
@@ -157,7 +159,7 @@ def read_disc(path: str) -> dict:
     with open(path, "rb") as f:
         head = f.read(AUDIO_BASE)
     fat = struct.unpack(f"<{(FAT_END - FAT_BASE) // 2}H", head[FAT_BASE:FAT_END])
-    c0 = next(i for i in range(2, len(fat)) if fat[i] not in (0xFFFE, 0xFFFD))
+    c0 = 2       # cluster numbering starts at 2 on every disc, reserved or not
     for s in samples:
         i = s["index"]
         e = head[SAMPLE_DIR + 32 * i:SAMPLE_DIR + 32 * i + 32]
