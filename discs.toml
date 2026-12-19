@@ -796,30 +796,31 @@ short = "PS54 Techno 138"
 [[disc]]
 iso = "AKAI/Spectrasonics - Distored Reality (Akai).iso"
 name = "Distorted Reality"
+art = "art/distorted-reality.jpg"
 short = "Distorted Real"
 
 [[disc]]
 iso = "AKAI/Spectrasonics - Hans  Zimmer Guitars Vol 2.iso"
 name = "Hans Zimmer Guitars 2"
+art = "art/hans-zimmer-guitars-2.jpg"
 short = "HZ Guitars 2"
 
 [[disc]]
 iso = "AKAI/Spectrasonics - Liquid Grooves CD1.iso"
 name = "Liquid Grooves 1"
+art = "art/liquid-grooves.jpg"
 short = "Liquid Grooves1"
 
 [[disc]]
 iso = "AKAI/Spectrasonics - Liquid Grooves CD2.iso"
 name = "Liquid Grooves 2"
+art = "art/liquid-grooves.jpg"
 short = "Liquid Grooves2"
 
 # Left out:
 #   AKAI/ARK 16 bit: a Propellerhead Reason ReFill (Abbey Road Keyboards),
 #     not a sampler disc.
 #   AKAI/Best Service ProSamples vol.40: holds vol. 24, with 150 sectors blanked.
-#   AKAI/East West - Scoring Tools, Smoov Grooves: byte-identical copies of
-#     the Roland discs below.
-#   AKAI/ILIO - Vocal Planet Vol.4: byte-identical copy of the Spectrasonics one.
 
 # ── Roland S-750/760/770 CDs ────────────────────────────────────────────────
 # Patches are grouped by Roland's category prefix (STR, PNO, KIT...).
