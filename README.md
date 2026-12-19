@@ -14,7 +14,7 @@ It reads:
 | Akai S1000/S3000 CD-ROMs | Akai Sound Library, Advance Orchestra, Housemaster | VinSamLib (disc) + mpc2emu (programs) |
 | E-mu EOS CDs (E4B banks on EMU3) | Producer Series | VinSamLib |
 | Emulator III CDs (EIII banks on EMU3) | Emulator Standards, E-mu Classics | VinSamLib (disc) + mpc2emu (banks) |
-| Roland S-750/760/770 CDs | Roland L-CDP series, Gigapack | mpc2emu (samples, partials) + `isosamp/roland.py` (patches: which partial plays on each key). **Being tested on hardware**, see `tests/hardware/ROLAND_TEST.md` |
+| Roland S-750/760/770 CDs | Roland L-CDP series, Gigapack | mpc2emu (sample and partial records) + `isosamp/roland.py`: audio through the disc's sample directory and FAT, key splits from the patch, envelopes, filter, LFO, levels and tuning. **Being tested on hardware**, see `tests/hardware/ROLAND_TEST.md` |
 
 > This is an unofficial tool. No audio is included, so you need your own discs. Back up your media before using images on hardware.
 

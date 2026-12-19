@@ -28,6 +28,19 @@ from sfm2samp.wav import write_wav  # noqa: E402
 
 SAMPLE_NAME = 20         # AKP zone sample-name field
 FILTER_OFF_HZ = 18000.0
+# One step of the AKP 0..100 cutoff (hz_to_cutoff: log2(20 kHz) over 100 steps),
+# in cents. The filter envelope depth is taken as cutoff steps at full level:
+# an estimate, ConvertWithMoss leaves the depth's own scale undocumented.
+CENTS_PER_CUTOFF = 1200 * np.log2(20000.0) / 100
+
+
+def _filter_mode(filter_type: int) -> int:
+    """Model filter type (MPC enum) -> AKP filter mode: 2-pole/4-pole LP, BP, HP."""
+    if 6 <= filter_type <= 10:
+        return 7 if filter_type >= 7 else 6
+    if 11 <= filter_type <= 14:
+        return 3 if filter_type == 11 else 4
+    return 1 if filter_type >= 3 and filter_type <= 5 else 0
 
 _PLAY = {LoopType.NO_LOOP: PLAY_NO_LOOP, LoopType.FORWARD: PLAY_LOOP_IN_REL,
          LoopType.ALTERNATING: PLAY_LOOP_IN_REL, LoopType.FORWARD_REL: PLAY_LOOP_UNTIL_REL}
@@ -96,13 +109,21 @@ def _keygroups(preset, wavs: Wavs, log: list[str]) -> list[AkpKeygroup]:
     groups: dict[tuple, list] = {}
     for v in preset.voices:
         env = v.amp_env
-        cutoff = 100
-        if v.filter_type and v.filter_cutoff < FILTER_OFF_HZ:
+        cutoff, mode, fenv = 100, 0, (0, 50, 100, 15, 0)
+        if v.filter_type and (v.filter_cutoff < FILTER_OFF_HZ or v.filter_type >= 6
+                              or v.filter_env_cents):
             cutoff = hz_to_cutoff(v.filter_cutoff)
+            mode = _filter_mode(v.filter_type)
+            if v.filter_env_cents:
+                fe = v.filter_env
+                fenv = (seconds_to_env(fe.attack), seconds_to_env(fe.decay),
+                        int(round(100 * max(0.0, min(1.0, fe.sustain)))),
+                        seconds_to_env(fe.release),
+                        int(round(max(-100, min(100, v.filter_env_cents / CENTS_PER_CUTOFF)))))
         res = int(round(12 * max(0.0, min(1.0, v.filter_resonance))))
         sig = (seconds_to_env(env.attack), seconds_to_env(env.decay),
                int(round(100 * max(0.0, min(1.0, env.sustain)))), seconds_to_env(env.release),
-               cutoff, res)
+               cutoff, res, mode, fenv)
         for z in v.zones:
             if z.sample_name not in wavs.samples:
                 continue
@@ -112,7 +133,7 @@ def _keygroups(preset, wavs: Wavs, log: list[str]) -> list[AkpKeygroup]:
             groups.setdefault((max(MIN_KEY, z.lo_key), z.hi_key, sig), []).append(z)
     kgs = []
     for (lo, hi, sig), zs in sorted(groups.items(), key=lambda kv: kv[0][:2]):
-        attack, decay, sustain, release, cutoff, res = sig
+        attack, decay, sustain, release, cutoff, res, mode, fenv = sig
         zs.sort(key=lambda z: (z.lo_vel, z.hi_vel))
         for i in range(0, len(zs), 4):
             azs = []
@@ -130,7 +151,9 @@ def _keygroups(preset, wavs: Wavs, log: list[str]) -> list[AkpKeygroup]:
                     playback=_PLAY[wavs.samples[z.sample_name].loop_type]))
             kgs.append(AkpKeygroup(
                 lokey=lo, hikey=hi, zones=azs, attack=attack, decay=decay, sustain=sustain,
-                release=release, cutoff=cutoff, resonance=res))
+                release=release, cutoff=cutoff, resonance=res, filter_mode=mode,
+                fenv_attack=fenv[0], fenv_decay=fenv[1], fenv_sustain=fenv[2],
+                fenv_release=fenv[3], fenv_depth=fenv[4]))
     return kgs
 
 
