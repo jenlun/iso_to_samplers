@@ -193,6 +193,10 @@ def load_discs(config: Path, library: Path, only: list[str] | None = None) -> li
             rules=[(g, re.compile(rx)) for g, rx in d.get("groups", [])],
             skip=re.compile(d["skip"]) if d.get("skip") else None,
             art=config.parent / d["art"] if d.get("art") else None))
+    # By name, so the catalogue and the images run alphabetically whatever
+    # order discs.toml lists them in; numbers compare as numbers (Vol. 2 < Vol. 10).
+    discs.sort(key=lambda d: [int(t) if t.isdigit() else t.casefold()
+                              for t in re.split(r"(\d+)", d.name)])
     return discs
 
 
