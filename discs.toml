@@ -774,7 +774,6 @@ name = "E-mu Platinum Phatt 2"
 art = "art/platinum-phatt-1.jpg"
 short = "PlatinumPhatt2"
 
-# Left out: ILIO Vocal Planet 4 and Roland/ILIO Synclavier Percussion 2 are
-# byte-identical copies of discs above; Vocal Planet 6 is a data disc with no
-# programs. Roland discs (Roland/, and East West Scoring Tools / Smoov Grooves,
-# which are Roland S-770 discs) are not converted yet.
+# Left out: Roland/ILIO Synclavier Percussion 2 is a byte-identical copy of
+# the disc above; Vocal Planet 6 is a data disc with no programs. Roland discs
+# (Roland/) are not converted yet.
