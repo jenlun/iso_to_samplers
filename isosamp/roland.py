@@ -46,7 +46,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from . import env  # noqa: F401
-from parsers.roland_s7xx_parser import (RolandImage, is_roland_image,  # noqa: E402
+from parsers.roland_s7xx_parser import (RolandImage,  # noqa: E402
                                         read_roland_partials, read_roland_samples)
 
 PATCH_BASE = 0x155800
@@ -117,7 +117,14 @@ def level_db(*levels: int) -> float:
 # ---- disc -------------------------------------------------------------------
 
 def is_roland(path: Path) -> bool:
-    return path.is_file() and is_roland_image(str(path))
+    """The `S770 MR25A` magic at offset 4. All 34 readable Roland discs carry
+    it. mpc2emu's fallback heuristic (is_roland_image) also accepted an Akai
+    disc (Kickin' Lunatic Beats 1), so it is not used."""
+    if not path.is_file():
+        return False
+    with open(path, "rb") as f:
+        f.seek(4)
+        return f.read(10) == b"S770 MR25A"
 
 
 def _audio_runs(fat, c0: int, start: int, count: int) -> list[tuple[int, int]]:
