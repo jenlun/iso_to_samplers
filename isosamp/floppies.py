@@ -233,6 +233,8 @@ def add_disk(ref: tuple[str, str, bool], bank, log: list[str], source: str) -> i
                 if p is None:
                     log.append(f"{name}/{f.name}: no keygroup has a sample")
                     continue
+                from .extract import fix_constant_pitch
+                fix_constant_pitch(p, f.data, f.type >= 0xF0)
                 presets.append(p)
     for p in presets:
         p.source = source

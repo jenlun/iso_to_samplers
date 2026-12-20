@@ -41,6 +41,25 @@ def _unique(name: str, taken: set[str]) -> str:
     return base
 
 
+def fix_constant_pitch(preset, raw: bytes, s3000: bool) -> None:
+    """Undo mpc2emu's constant-pitch misread (be3cbd9, 2026-09-27): it tests
+    the CP1..CP4 bytes on its parsed keygroup dict, whose 24 keys make the
+    offsets 132..135 out of range, so all() of nothing marks every voice
+    non-transpose and the E6400 plays every key at the sample's own pitch.
+    Read the bytes from the raw program instead: unless a keygroup really
+    has all four set, no voice is constant pitch."""
+    from parsers.akai_s3000_parser import AKAI_CP_OFFSETS, _block_len
+    blk = _block_len(s3000)
+    const = False
+    for off in range(blk, len(raw) - blk + 1, blk):
+        kg = raw[off:off + blk]
+        if kg[0] == 0x02 and all(c < len(kg) and kg[c] == 1 for c in AKAI_CP_OFFSETS):
+            const = True
+    if not const:
+        for v in preset.voices:
+            v.non_transpose = False
+
+
 def add_akai_volume(disc: Disc, unit: Unit, bank: Bank, log: list[str]) -> int:
     """Append a volume's programs (and the samples they use) to `bank`.
     Sample names resolve within the volume, as on the sampler."""
@@ -78,6 +97,7 @@ def add_akai_volume(disc: Disc, unit: Unit, bank: Bank, log: list[str]) -> int:
             if preset is None:
                 log.append(f"{unit.key}/{fname}: no keygroup has a sample")
                 continue
+            fix_constant_pitch(preset, raw, vs_akai.generation_of_ftype(ftype))
             preset.source = unit.key  # where it came from, for the report
             bank.presets.append(preset)
             n += 1
