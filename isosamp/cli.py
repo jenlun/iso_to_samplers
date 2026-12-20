@@ -8,7 +8,7 @@ import shutil
 import time
 from pathlib import Path
 
-from .catalog import load_discs, unconfigured
+from .catalog import load_discs, set_name, unconfigured
 from .plan import akai_plan, emu_plan
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -112,8 +112,8 @@ def by_source(a, discs=None):
         if a.source and not any(s.casefold() in src.casefold() for s in a.source):
             continue
         sa = argparse.Namespace(**vars(a))
-        sa.out = a.out / f"{src} CDs"
-        sa.images = a.images / f"{src} CDs"
+        sa.out = a.out / set_name(src)
+        sa.images = a.images / set_name(src)
         sa.out.mkdir(parents=True, exist_ok=True)
         yield src, [d for d in discs if d.source == src], sa
 
@@ -123,10 +123,10 @@ def cmd_build(a) -> None:
         for d in discs:
             d.scan()
         if a.target in ("emu", "both"):
-            print(f"{src} CDs: E-mu banks")
+            print(f"{set_name(src)}: E-mu banks")
             build_emu(sa, discs)
         if a.target in ("akai", "both"):
-            print(f"{src} CDs: Akai programs")
+            print(f"{set_name(src)}: Akai programs")
             build_akai(sa, discs)
 
 
@@ -134,15 +134,15 @@ def cmd_sheet(a) -> None:
     from .sheet import write_sheet
     for src, discs, sa in by_source(a):
         if not (sa.out / "manifest.json").exists():
-            print(f"{src} CDs: not built, no catalogue")
+            print(f"{set_name(src)}: not built, no catalogue")
             continue
-        print(write_sheet(sa.out, sa.images, discs, a.out / f"{src} CDs.pdf", src))
+        print(write_sheet(sa.out, sa.images, discs, a.out / f"{set_name(src)}.pdf", src))
 
 
 def cmd_verify(a) -> None:
     errs = []
     for src, _discs, sa in by_source(a):
-        print(f"{src} CDs")
+        print(set_name(src))
         errs += [f"{src}: {e}" for e in _verify(sa)]
     for e in errs[:50]:
         print("  " + e)

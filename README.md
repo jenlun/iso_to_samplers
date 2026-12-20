@@ -16,6 +16,7 @@ It reads:
 | Emulator III CDs (EIII banks on EMU3) | Emulator Standards, E-mu Classics | VinSamLib (disc) + mpc2emu (banks) |
 | Roland S-750/760/770 CDs | Roland L-CDP series, Gigapack | mpc2emu (sample and partial records) + `isosamp/roland.py`: audio through the disc's sample directory and FAT, key splits from the patch, envelopes, filter, LFO, levels and tuning. Tested on hardware: both samplers sound right. |
 | E-mu Emulator X banks (.exb + SamplePool, as folders, .zip or .7z) | Proteus 2000, Vintage Keys, Virtuoso | `isosamp/exb.py`, read in place from archives. The E6400 gets native EOS voices (`isosamp/exb_e4.py`: 6-stage envelopes, filter types, cords, fades), the S6000 the model conversion. Presets larger than the sampler's RAM (3%) are trimmed to fit: fewer velocity layers, then mono, then a lower sample rate. See `docs/EMULATORX.md`. **Being tested on hardware**, see `tests/hardware/EMX_TEST.md` |
+| Akai floppy images: S900/S950 and S1000/S3000 (raw `.img`/`.akai`, HFE, Teledisk `.td0`; folders or a .zip of them) | PSL9000 and SL5000 factory libraries, home-made S900 disks | `isosamp/floppy.py` (containers and the floppy filesystem), `isosamp/s900.py` (S900 samples and programs), mpc2emu (S1000/S3000 programs). Disks without programs get programs made from their samples. See `docs/FLOPPIES.md` |
 
 > This is an unofficial tool. No audio is included, so you need your own discs. Back up your media before using images on hardware.
 
@@ -58,7 +59,7 @@ The library folder can contain:
 
 ### One set of images per source
 
-Each source (the CD's original format) gets its own set of images and its own catalogue, so you can load the Akai CDs, E-mu CDs and Roland CDs as separate sets of disks.
+Each source (the CD's original format) gets its own set of images and its own catalogue, so you can load the Akai CDs, E-mu CDs, Roland CDs, Emulator X CDs and Akai Floppies as separate sets of disks.
 - The `[sources]` table in `discs.toml` maps library folders to sources: `AKAI/` to Akai, `EIII/` and `EIV/` to E-mu, and `Roland/` to Roland.
 - A source can sit beside the library: Emulator X banks are in `EmulatorX/` next to `ISO/`, so their `iso` paths start `../EmulatorX/`. Archives (`.zip`, `.7z`) are read in place, member by member; the library is only read.
 - A folder that the table does not list becomes a source of its own, named after the folder. A new format then needs only its own folder and a reader.
@@ -88,7 +89,7 @@ The whole library does not fit on one disk twice over, so `build` works through 
 
 ## The catalogue
 
-`isosamp sheet` makes one catalogue per source, `out/Akai CDs.pdf`, `out/E-mu CDs.pdf` and `out/Roland CDs.pdf`, which you can print and keep next to the samplers. Run it after `build`.
+`isosamp sheet` makes one catalogue per source, `out/Akai CDs.pdf`, `out/E-mu CDs.pdf`, `out/Roland CDs.pdf`, `out/Emulator X CDs.pdf` and `out/Akai Floppies.pdf`, which you can print and keep next to the samplers. Run it after `build`.
 - The first page is a cover with every CD's artwork, followed by a page showing which disk image holds which CD. In the PDF, each cover and disk-map entry links to that CD's page, and the artwork at the top of a CD's page links back.
 - Each CD then gets its own pages. Every category says which E-mu bank and Akai folder it is in.
 - Under each category is every original volume or bank, with its E-mu preset numbers and the names of the programs it became.

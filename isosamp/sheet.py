@@ -14,7 +14,7 @@ from datetime import date
 from pathlib import Path
 
 from . import env  # noqa: F401
-from .catalog import Disc
+from .catalog import Disc, set_name
 from sfm2samp.sheet import CSS as BASE_CSS, load_art, to_pdf  # noqa: E402
 
 e = html.escape
@@ -85,7 +85,7 @@ def akai_images(img_dir: Path) -> dict[str, str]:
 
 KIND = {"akai": "Akai S1000/S3000 CD", "e4b": "E-mu EOS CD", "eiii": "Emulator III CD",
         "akp": "Akai S5000/S6000 CD", "roland": "Roland S-700 CD",
-        "exb": "Emulator X library"}
+        "exb": "Emulator X library", "floppy": "Akai floppies"}
 
 
 def collect(out: Path, images: Path, discs: list[Disc]) -> list[DiscPage]:
@@ -230,10 +230,10 @@ def render(pages: list[DiscPage], source: str) -> str:
 
     cover = f"""
 <section class="page cover" id="top">
-  <h1>{e(source)} CDs on hardware</h1>
-  <div class="sub">{e(source)} sample CDs reorganised for the E-mu E6400 Ultra and the Akai S6000 ·
+  <h1>{e(set_name(source))} on hardware</h1>
+  <div class="sub">{e(set_name(source))} reorganised for the E-mu E6400 Ultra and the Akai S6000 ·
     generated {date.today():%Y-%m-%d}</div>
-  <div class="stats"><div><b>{len(pages)}</b>CDs</div><div><b>{n_banks}</b>E-mu banks</div>
+  <div class="stats"><div><b>{len(pages)}</b>{"collections" if "flopp" in source.casefold() else "CDs"}</div><div><b>{n_banks}</b>E-mu banks</div>
     <div><b>{n_prog:,}</b>Akai programs</div><div><b>{mb / 1024:.1f} GB</b>of samples</div></div>
   <div class="grid">{tiles}</div>
 </section>
@@ -252,13 +252,13 @@ def render(pages: list[DiscPage], source: str) -> str:
     <p><b>Programs</b> are the names on the S6000, in the category's folder; they are also the E-mu
        preset names. A name that appears twice in a folder gets <span class="mono">_2</span> on the Akai.</p>
     <p>Disk images go on the ZuluSCSI card as <span class="mono">HD&lt;ID&gt;_512.hda</span>; the names here
-       are the files in <span class="mono">{e(source)} CDs/emu</span> and <span class="mono">{e(source)} CDs/akai</span>.</p>
+       are the files in <span class="mono">{e(set_name(source))}/emu</span> and <span class="mono">{e(set_name(source))}/akai</span>.</p>
   </div>
 </section>"""
 
     out = []
     for i, p in enumerate(pages):
-        is_akai = p.kind.startswith("Akai")
+        is_akai = p.kind.startswith("Akai S")
         body = []
         for g in p.groups.values():
             if len(g.emu_banks) > 3:      # a CD whose banks were kept one for one
@@ -293,7 +293,7 @@ def render(pages: list[DiscPage], source: str) -> str:
   <div class="head" style="background:{_rgb(p.color)}">
     <a class="back" href="#top" title="Back to all CDs">{_art("art", p)}</a>
     <div class="txt"><h1>{e(p.disc.name)}</h1>
-      <div class="meta">{e(p.kind)} · {p.n_units} {"volumes" if is_akai else "patches" if p.kind.startswith("Roland") else "presets" if p.kind.startswith("Emulator X") else "banks"} ·
+      <div class="meta">{e(p.kind)} · {p.n_units} {"volumes" if is_akai else "patches" if p.kind.startswith("Roland") else "presets" if p.kind.startswith("Emulator X") else "disks" if p.kind == "Akai floppies" else "banks"} ·
         {len(p.groups)} categories · {e(p.disc.iso)}</div>
       <div class="where"><div>E-mu disk › folder<b>{e(_where(p.emu_where))}</b></div>
         <div>Akai disk › folder<b>{e(_where(p.akai_where))}</b></div></div></div>
@@ -301,7 +301,7 @@ def render(pages: list[DiscPage], source: str) -> str:
   {"".join(body)}
 </section>""")
 
-    return (f'<!doctype html><html><head><meta charset="utf-8"><title>{e(source)} CDs on hardware</title>'
+    return (f'<!doctype html><html><head><meta charset="utf-8"><title>{e(set_name(source))} on hardware</title>'
             f'<style>{CSS}</style></head><body>{cover}{"".join(out)}</body></html>')
 
 

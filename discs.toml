@@ -31,6 +31,9 @@ Roland = "Roland"
 # Emulator X banks sit beside the ISO folder: their iso paths start
 # "../EmulatorX/". A .zip or .7z is read in place.
 EmulatorX = "Emulator X"
+# Akai floppy images (S900/S950, S1000/S3000) beside it: each [[disc]] is a
+# collection, a folder or .zip of disk images, read in place.
+"Akai sound disks" = "Akai Floppies"
 #
 # Run `isosamp scan` after editing to see the result.
 
@@ -1084,6 +1087,7 @@ short = "Classic Series13"
 [[disc]]
 iso = "../EmulatorX/ZIPs/E-MU Emax.zip"
 name = "E-mu Emax Library"
+art = "art/fl-e-mu-emax-library.jpg"
 art = "art/emx-emax.jpg"
 short = "Emax Library"
 
@@ -1306,3 +1310,254 @@ short = "Xtreme Lead-1"
 iso = "../EmulatorX/ZIPs/ZERO-G.exb.7z"
 name = "ZERO-G"
 short = "ZERO-G"
+
+# ---- Akai floppies -------------------------------------------------------------
+# The incomplete v1 copies of the PSL9xxx and SL5xx libraries are left out:
+# the complete libraries are the zips in Extra. The S01 disks are not an
+# S900/S1000 format.
+
+[[disc]]
+iso = "../Akai sound disks/S-900 - My disks"
+name = "My S900 disks"
+art = "art/fl-my-s900-disks.jpg"
+short = "My S900 disks"
+loose = true
+
+[[disc]]
+iso = "../Akai sound disks/S-900 - My disks/8-bit package"
+name = "8-bit Package"
+art = "art/fl-8-bit-package.jpg"
+short = "8-bit Package"
+
+[[disc]]
+iso = "../Akai sound disks/S-900 - My disks/Braids package"
+name = "Braids Package"
+art = "art/fl-braids-package.jpg"
+short = "Braids Package"
+
+[[disc]]
+iso = "../Akai sound disks/S-900 - My disks/Breakbeats"
+name = "Breakbeats"
+art = "art/fl-breakbeats.jpg"
+short = "Breakbeats"
+
+[[disc]]
+iso = "../Akai sound disks/S-900 - My disks/Cartman's Voice"
+name = "Cartman's Voice"
+art = "art/fl-cartman-s-voice.jpg"
+short = "Cartman's Voice"
+
+[[disc]]
+iso = "../Akai sound disks/S-900 - My disks/Depeche Mode - Alan Wilder [Emax]"
+name = "Depeche Mode - Alan Wilder (Emax)"
+art = "art/fl-depeche-mode-alan-wilder-emax.jpg"
+short = "DM Alan Wilder"
+
+[[disc]]
+iso = "../Akai sound disks/S-900 - My disks/DJ Jazzy Jeff Signature Series demo"
+name = "DJ Jazzy Jeff Signature Series"
+art = "art/fl-dj-jazzy-jeff-signature-series.jpg"
+short = "DJ Jazzy Jeff"
+
+[[disc]]
+iso = "../Akai sound disks/S-900 - My disks/Drum Style kits"
+name = "Drum Style Kits"
+art = "art/fl-drum-style-kits.jpg"
+short = "Drum Style Kits"
+
+[[disc]]
+iso = "../Akai sound disks/S-900 - My disks/Drums"
+name = "Drums"
+art = "art/fl-drums.jpg"
+short = "Drums"
+
+[[disc]]
+iso = "../Akai sound disks/S-900 - My disks/E-mu Emulator II"
+name = "E-mu Emulator II"
+art = "art/fl-e-mu-emulator-ii.jpg"
+short = "Emulator II"
+
+[[disc]]
+iso = "../Akai sound disks/S-900 - My disks/Emax"
+name = "E-mu Emax Library"
+short = "Emax Library"
+
+[[disc]]
+iso = "../Akai sound disks/S-900 - My disks/Emulator 1 [Akai format]"
+name = "E-mu Emulator I"
+art = "art/fl-e-mu-emulator-i.jpg"
+short = "Emulator I"
+
+[[disc]]
+iso = "../Akai sound disks/S-900 - My disks/Erdenklang"
+name = "Erdenklang"
+art = "art/fl-erdenklang.jpg"
+short = "Erdenklang"
+
+[[disc]]
+iso = "../Akai sound disks/S-900 - My disks/Eurorack"
+name = "Eurorack"
+art = "art/fl-eurorack.jpg"
+short = "Eurorack"
+
+[[disc]]
+iso = "../Akai sound disks/S-900 - My disks/FAIRLIGHT CMI IIx LIBRARY"
+name = "Fairlight CMI IIx Library"
+art = "art/fl-fairlight-cmi-iix-library.jpg"
+short = "Fairlight IIx"
+
+[[disc]]
+iso = "../Akai sound disks/S-900 - My disks/Fairlight end-user disks - Akai"
+name = "Fairlight End-User Disks"
+art = "art/fl-fairlight-end-user-disks.jpg"
+short = "Fairlight Users"
+
+[[disc]]
+iso = "../Akai sound disks/S-900 - My disks/FX Package"
+name = "FX Package"
+art = "art/fl-fx-package.jpg"
+short = "FX Package"
+
+[[disc]]
+iso = "../Akai sound disks/S-900 - My disks/Korg M1"
+name = "Korg M1"
+art = "art/fl-korg-m1.jpg"
+short = "Korg M1"
+
+[[disc]]
+iso = "../Akai sound disks/S-900 - My disks/Korg Polysix"
+name = "Korg Polysix"
+art = "art/fl-korg-polysix.jpg"
+short = "Korg Polysix"
+
+[[disc]]
+iso = "../Akai sound disks/S-900 - My disks/Lofi"
+name = "Lofi"
+art = "art/fl-lofi.jpg"
+short = "Lofi"
+
+[[disc]]
+iso = "../Akai sound disks/S-900 - My disks/Misc"
+name = "Misc S900 Disks"
+art = "art/fl-misc-s900-disks.jpg"
+short = "Misc S900"
+
+[[disc]]
+iso = "../Akai sound disks/S-900 - My disks/Moog Grandmother"
+name = "Moog Grandmother"
+art = "art/fl-moog-grandmother.jpg"
+short = "Moog Grandmother"
+
+[[disc]]
+iso = "../Akai sound disks/S-900 - My disks/Movements"
+name = "Movements"
+art = "art/fl-movements.jpg"
+short = "Movements"
+
+[[disc]]
+iso = "../Akai sound disks/S-900 - My disks/MusicRadar 80s"
+name = "MusicRadar 80s"
+art = "art/fl-musicradar-80s.jpg"
+short = "MusicRadar 80s"
+
+[[disc]]
+iso = "../Akai sound disks/S-900 - My disks/Tech"
+name = "Tech"
+art = "art/fl-tech.jpg"
+short = "Tech"
+
+[[disc]]
+iso = "../Akai sound disks/S-900 - My disks/The Art of Noise collection"
+name = "The Art of Noise Collection"
+art = "art/fl-the-art-of-noise-collection.jpg"
+short = "Art of Noise"
+
+[[disc]]
+iso = "../Akai sound disks/S-900 - My disks/The Prodigy inspired"
+name = "The Prodigy Inspired"
+art = "art/fl-the-prodigy-inspired.jpg"
+short = "Prodigy Inspired"
+
+[[disc]]
+iso = "../Akai sound disks/S-900 - My disks/Tron F"
+name = "Tron F"
+art = "art/fl-tron-f.jpg"
+short = "Tron F"
+
+[[disc]]
+iso = "../Akai sound disks/S-900 - My disks/Video games"
+name = "Video Games"
+art = "art/fl-video-games.jpg"
+short = "Video Games"
+
+[[disc]]
+iso = "../Akai sound disks/S-900 - My disks/Vocal"
+name = "Vocal"
+art = "art/fl-vocal.jpg"
+short = "Vocal"
+
+[[disc]]
+iso = "../Akai sound disks/S-900 - My disks/WSP"
+name = "WSP"
+art = "art/fl-wsp.jpg"
+short = "WSP"
+
+[[disc]]
+iso = "../Akai sound disks/Extra/Akai-PSL9000-Factory-Library-DD.zip"
+name = "Akai S900 PSL9000 Factory Library"
+art = "art/fl-akai-s900-psl9000-factory-library.jpg"
+short = "PSL9000 Library"
+
+[[disc]]
+iso = "../Akai sound disks/Extra/Akai-SL5000-Factory-Library-DD.zip"
+name = "Akai S900 SL5000 Factory Library"
+art = "art/fl-akai-s900-sl5000-factory-library.jpg"
+short = "SL5000 Library"
+
+[[disc]]
+iso = "../Akai sound disks/Akai S900 - FSL Library"
+name = "Akai S900 FSL Library"
+art = "art/fl-akai-s900-fsl-library.jpg"
+short = "FSL Library"
+
+[[disc]]
+iso = "../Akai sound disks/Sounds - S1000"
+name = "Akai S1000 Disks"
+art = "art/fl-akai-s1000-disks.jpg"
+short = "S1000 Disks"
+
+[[disc]]
+iso = "../Akai sound disks/Sounds - S1100"
+name = "Akai S1100 Disks"
+art = "art/fl-akai-s1100-disks.jpg"
+short = "S1100 Disks"
+
+[[disc]]
+iso = "../Akai sound disks/Sounds - S3000"
+name = "Akai S3000 Disks"
+art = "art/fl-akai-s3000-disks.jpg"
+short = "S3000 Disks"
+
+[[disc]]
+iso = "../Akai sound disks/akai_s3000XL_diskimage_soundbank"
+name = "Akai S3000XL Soundbank"
+art = "art/fl-akai-s3000xl-soundbank.jpg"
+short = "S3000XL Bank"
+
+[[disc]]
+iso = "../Akai sound disks/s1000-Lo-Fi-Drums-Martin78_com"
+name = "Lo-Fi Drums (Martin78)"
+art = "art/fl-lo-fi-drums-martin78.jpg"
+short = "Lo-Fi Drums"
+
+[[disc]]
+iso = "../Akai sound disks/Akai S2000 disks (Teledisk)"
+name = "Akai S2000 Disks"
+art = "art/fl-akai-s2000-disks.jpg"
+short = "S2000 Disks"
+
+[[disc]]
+iso = "../Akai sound disks/Other"
+name = "Other Akai Disks"
+art = "art/fl-other-akai-disks.jpg"
+short = "Other Disks"

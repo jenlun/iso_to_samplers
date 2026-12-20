@@ -216,6 +216,9 @@ def units_bank(disc: Disc, units: list[Unit], name: str, log: list[str],
             path, rel, pr = u.ref
             add_presets(path, rel, [pr], bank, {s.name for s in bank.samples}, u.key, log,
                         target)
+        elif u.kind == "floppy":
+            from .floppies import add_disk
+            add_disk(u.ref, bank, log, u.key)
         elif u.kind == "roland":
             from .roland import add_patches
             add_patches(disc.path, [u.ref], bank, {s.name for s in bank.samples}, u.key, log)

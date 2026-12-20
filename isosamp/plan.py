@@ -130,7 +130,8 @@ def emu_plan(disc: Disc, bank_mb: int) -> list[EmuBank]:
         if not disc.merge:
             banks += [EmuBank(disc, disc.short, emu_name(u.name), [u], group) for u in units]
             continue
-        if disc.merge == "auto" and not disc.is_akai and not disc.is_roland and not disc.is_exb:
+        if (disc.merge == "auto" and not disc.is_akai and not disc.is_roland and not disc.is_exb
+                and not disc.is_floppies):
             # E-mu CDs: a large source bank is already a sensible unit; only
             # small ones (one-preset "sprint" banks and the like) are merged.
             big = [u for u in units if u.size >= AUTO_MERGE_BELOW]
@@ -160,7 +161,7 @@ def akai_plan(disc: Disc) -> list[AkaiFolder]:
     out = []
     for group, units in groups.items():
         base = (path_name(disc.name),) + ((path_name(group),) if len(groups) > 1 else ())
-        if disc.is_roland or disc.is_exb:
+        if disc.is_roland or disc.is_exb or disc.is_floppies:
             # samples shared between programs: split only a category too big
             # for one disk, into "<group> 1", "<group> 2", ...
             sh = _shared_sizes(disc, units, "akai")

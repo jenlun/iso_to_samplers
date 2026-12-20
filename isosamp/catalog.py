@@ -18,7 +18,7 @@ class Unit:
     """One loadable thing on a source disc: an Akai volume or an E-mu bank."""
     key: str            # "A/3001 G.PF 2" (Akai) or "Folder/Bank" (E-mu)
     name: str           # volume or bank name
-    kind: str           # "akai" | "e4b" | "eiii" | "akp" | "roland"
+    kind: str           # "akai" | "e4b" | "eiii" | "akp" | "roland" | "exb" | "floppy"
     size: int           # bytes: an Akai volume's samples, an E-mu bank file
     ref: object         # VinSamLib Entry
     group: str = ""
@@ -38,12 +38,24 @@ class Disc:
     art: Path | None = None
     source: str = ""               # which image set and catalogue: [sources] in discs.toml
     units: list[Unit] = field(default_factory=list)
+    # the source's discs as (path, loose), for duplicate floppies
+    peers: list[tuple[str, bool]] = field(default_factory=list)
+    loose: bool = False            # floppies: only the folder's own disks, not its subfolders
     _vol: object = None
 
     @property
     def is_dir(self) -> bool:
         """An already extracted S5000/S6000 CD: folders of .AKP and .WAV."""
-        return self.path.is_dir() and not self.is_exb
+        return self.path.is_dir() and not self.is_exb and not self.is_floppies
+
+    @property
+    def is_floppies(self) -> bool:
+        """A collection of Akai floppy images (S900/S950, S1000/S3000), as a
+        folder or a .zip."""
+        if not hasattr(self, "_floppies"):
+            from .floppies import is_collection
+            self._floppies = is_collection(self.path)
+        return self._floppies
 
     @property
     def is_exb(self) -> bool:
@@ -59,7 +71,8 @@ class Disc:
         """A Roland S-750/760/770 disc (no filesystem VinSamLib reads)."""
         if not hasattr(self, "_roland"):
             from .roland import is_roland
-            self._roland = self.path.is_file() and not self.is_exb and is_roland(self.path)
+            self._roland = (self.path.is_file() and not self.is_exb and not self.is_floppies
+                            and is_roland(self.path))
         return self._roland
 
     @property
@@ -69,7 +82,7 @@ class Disc:
 
     @property
     def volume(self):
-        if self.is_dir or self.is_roland or self.is_exb:
+        if self.is_dir or self.is_roland or self.is_exb or self.is_floppies:
             return None
         if self._vol is None:
             cls = sniff(str(self.path))
@@ -138,8 +151,12 @@ class Disc:
 
     def scan(self) -> list[Unit]:
         v = self.volume
-        units = (self._scan_dir() if self.is_dir else self._scan_roland() if self.is_roland
-                 else self._scan_exb() if self.is_exb else [])
+        if self.is_floppies:
+            from .floppies import units as floppy_units
+            units = floppy_units(self)
+        else:
+            units = (self._scan_dir() if self.is_dir else self._scan_roland() if self.is_roland
+                     else self._scan_exb() if self.is_exb else [])
         for folder in (v.list() if v else []):
             if self.is_akai:
                 ents = v.list(folder)
@@ -211,6 +228,14 @@ def load_discs(config: Path, library: Path, only: list[str] | None = None) -> li
     cfg = tomllib.loads(config.read_text())
     sources = cfg.get("sources", {})
     discs = []
+    # every disc of a source, in name order, whatever `only` picks: duplicate
+    # floppies are judged against all of them
+    peers: dict[str, list[tuple[str, bool]]] = {}
+    for d in sorted(cfg.get("disc", []), key=lambda d: [int(t) if t.isdigit() else t.casefold()
+                                                       for t in re.split(r"(\d+)", d["name"])]):
+        if (library / d["iso"]).exists():
+            peers.setdefault(_source(d["iso"], sources), []).append(
+                (str(library / d["iso"]), d.get("loose", False)))
     for d in cfg.get("disc", []):
         if only and not any(o.lower() in (d["iso"] + d["name"] + d["short"]).lower() for o in only):
             continue
@@ -222,11 +247,11 @@ def load_discs(config: Path, library: Path, only: list[str] | None = None) -> li
             raise ValueError(f"{d['iso']}: short name '{d['short']}' is over 16 characters")
         discs.append(Disc(
             iso=d["iso"], name=d["name"], short=d["short"], path=path,
-            merge=d.get("merge", "auto"),
+            merge=d.get("merge", "auto"), loose=d.get("loose", False),
             rules=[(g, re.compile(rx)) for g, rx in d.get("groups", [])],
             skip=re.compile(d["skip"]) if d.get("skip") else None,
             art=config.parent / d["art"] if d.get("art") else None,
-            source=_source(d["iso"], sources)))
+            source=_source(d["iso"], sources), peers=peers.get(_source(d["iso"], sources), [])))
     # By name, so the catalogue and the images run alphabetically whatever
     # order discs.toml lists them in; numbers compare as numbers (Vol. 2 < Vol. 10).
     discs.sort(key=lambda d: [int(t) if t.isdigit() else t.casefold()
@@ -252,6 +277,12 @@ def library_items(library: Path) -> list[Path]:
 
     walk(library, 0)
     return out
+
+
+def set_name(source: str) -> str:
+    """A source's image set and catalogue: 'Akai CDs', 'Emulator X CDs'; a
+    floppy source is named as it is ('Akai Floppies')."""
+    return source if "flopp" in source.casefold() else f"{source} CDs"
 
 
 def _source(iso: str, sources: dict) -> str:
