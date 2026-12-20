@@ -16,7 +16,8 @@ from .catalog import Disc, Unit
 EMU_NAME = 16
 MAX_PRESETS = 1000      # E4B limits
 MAX_SAMPLES = 999
-AUTO_MERGE_BELOW = 8 * 2**20   # merge = "auto": source banks smaller than this are merged
+AUTO_MERGE_BELOW = 8 * 2**20
+AKAI_FOLDER_CAP = 1500 * 2**20   # a FAT16 disk holds 2 GB; a larger category is split   # merge = "auto": source banks smaller than this are merged
 
 
 @dataclass
@@ -50,7 +51,8 @@ def emu_name(s: str) -> str:
     return s[:EMU_NAME]
 
 
-def _pack(disc: Disc, units: list[Unit], cap: int) -> list[list[Unit]]:
+def _pack(disc: Disc, units: list[Unit], cap: int, target: str = "emu",
+          max_presets: int = MAX_PRESETS, max_samples: int = MAX_SAMPLES) -> list[list[Unit]]:
     """Keep the disc's order; start a new bank when the next unit would push
     it over the size cap or E4B's preset or sample count.
 
@@ -59,14 +61,14 @@ def _pack(disc: Disc, units: list[Unit], cap: int) -> list[list[Unit]]:
     samples fit (first fit): presets on the same samples are seldom adjacent,
     and one bank holds them all for the cost of one. A bank whose first unit
     is already over the cap still takes units that add no samples."""
-    shared = _shared_sizes(disc, units)
+    shared = _shared_sizes(disc, units, target)
     if not shared:
         bins: list[list[Unit]] = [[]]
         tot = [0, 0, 0]
         for u in units:
             np_, ns = disc.count(u)
-            if bins[-1] and (tot[0] + u.size > cap or tot[1] + np_ > MAX_PRESETS
-                             or tot[2] + ns > MAX_SAMPLES):
+            if bins[-1] and (tot[0] + u.size > cap or tot[1] + np_ > max_presets
+                             or tot[2] + ns > max_samples):
                 bins.append([])
                 tot = [0, 0, 0]
             bins[-1].append(u)
@@ -80,8 +82,8 @@ def _pack(disc: Disc, units: list[Unit], cap: int) -> list[list[Unit]]:
         for b, sn, t in zip(bins, seen, tots):
             new = ids - sn
             add = sum(size_of[i] for i in new)
-            if ((not new or t[0] + add <= cap) and t[1] + np_ <= MAX_PRESETS
-                    and len(sn) + len(new) <= MAX_SAMPLES):
+            if ((not new or t[0] + add <= cap) and t[1] + np_ <= max_presets
+                    and len(sn) + len(new) <= max_samples):
                 b.append(u)
                 sn |= new
                 t[0] += add
@@ -94,17 +96,17 @@ def _pack(disc: Disc, units: list[Unit], cap: int) -> list[list[Unit]]:
     return bins
 
 
-def _shared_sizes(disc: Disc, units: list[Unit]) -> dict:
+def _shared_sizes(disc: Disc, units: list[Unit], target: str = "emu") -> dict:
     """For Roland patches and Emulator X presets: each unit's sample ids, and
     every sample's size."""
     if units and units[0].kind == "exb":
         from .exb import LIMIT, fit, read_bank, sample_bytes
         out: dict = {}
         sizes: dict = {}
-        for u in units:       # as trimmed to fit the E6400 (exb.fit)
+        for u in units:       # as trimmed to fit the sampler (exb.fit)
             path, rel, pr = u.ref
             b = read_bank(path, rel)
-            f = fit(b, pr, LIMIT["emu"])
+            f = fit(b, pr, LIMIT[target])
             ids = set() if f["skip"] else {(rel, i, f["div"], f["mono"]) for i in f["sids"]}
             out[id(u)] = ids
             for k in ids:
@@ -157,7 +159,17 @@ def akai_plan(disc: Disc) -> list[AkaiFolder]:
     out = []
     for group, units in groups.items():
         base = (path_name(disc.name),) + ((path_name(group),) if len(groups) > 1 else ())
-        if disc.is_akai or disc.is_roland or disc.is_exb or disc.merge is True:
+        if disc.is_roland or disc.is_exb:
+            # samples shared between programs: split only a category too big
+            # for one disk, into "<group> 1", "<group> 2", ...
+            bins = _pack(disc, units, AKAI_FOLDER_CAP, "akai", 10**9, 10**9)
+            if len(bins) == 1:
+                out.append(AkaiFolder(disc, base, units, group))
+            else:
+                stem = base if len(groups) > 1 else base + (path_name(group),)
+                out += [AkaiFolder(disc, stem[:-1] + (path_name(f"{group} {i}"),), b, group)
+                        for i, b in enumerate(bins, 1)]
+        elif disc.is_akai or disc.merge is True:
             out.append(AkaiFolder(disc, base, units, group))
         else:
             out += [AkaiFolder(disc, base + (path_name(u.name),), [u], group) for u in units]
