@@ -201,7 +201,10 @@ def merge_into(bank: Bank, other: Bank) -> None:
         bank.presets.append(p)
 
 
-def units_bank(disc: Disc, units: list[Unit], name: str, log: list[str]) -> Bank:
+def units_bank(disc: Disc, units: list[Unit], name: str, log: list[str],
+               target: str = "akai") -> Bank:
+    """The units as one bank of the model. `target` ("emu" or "akai") lets a
+    source that has a native E-mu form (Emulator X) keep it for the E4B."""
     bank = Bank(name=name[:NAME_LEN])
     for u in units:
         if u.kind == "akai":
@@ -210,7 +213,9 @@ def units_bank(disc: Disc, units: list[Unit], name: str, log: list[str]) -> Bank
             add_akp_dir(disc, u, bank, log)
         elif u.kind == "exb":
             from .exb import add_presets
-            add_presets(u.ref[0], [u.ref[1]], bank, {s.name for s in bank.samples}, u.key, log)
+            path, rel, pr = u.ref
+            add_presets(path, rel, [pr], bank, {s.name for s in bank.samples}, u.key, log,
+                        target)
         elif u.kind == "roland":
             from .roland import add_patches
             add_patches(disc.path, [u.ref], bank, {s.name for s in bank.samples}, u.key, log)

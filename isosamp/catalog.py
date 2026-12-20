@@ -50,17 +50,9 @@ class Disc:
         """An Emulator X product: .exb banks with their SamplePool, as a folder
         or in a .zip/.7z archive."""
         if not hasattr(self, "_exb"):
-            from .exb import ARCHIVES, is_exb
-            self._exb = self.path.suffix.lower() in ARCHIVES or is_exb(self.path)
+            from .exb import is_exb
+            self._exb = is_exb(self.path)
         return self._exb
-
-    @property
-    def root(self) -> Path:
-        """The disc's files: the path itself, or an archive unpacked to the cache."""
-        if self.is_exb:
-            from .exb import unpacked
-            return unpacked(self.path)
-        return self.path
 
     @property
     def is_roland(self) -> bool:
@@ -127,18 +119,19 @@ class Disc:
     def _scan_exb(self) -> list[Unit]:
         """One unit per preset, keyed 'bank/preset'. Its group comes from the
         bank (see exb.preset_groups) unless discs.toml has rules."""
-        from .exb import bank_files, preset_groups, read_bank, sample_bytes
-        files = bank_files(self.root)
+        from .exb import bank_files, bank_folders, preset_groups, read_bank, sample_bytes
+        files = bank_files(str(self.path))
+        folders = bank_folders(files)
         units = []
         for f in files:
-            b = read_bank(str(f))
-            groups = preset_groups(b, several=len(files) > 1)
+            b = read_bank(str(self.path), f)
+            groups = preset_groups(b, several=len(files) > 1, folder=folders[f])
             for pr, g in zip(b["presets"], groups):
                 if not pr["sids"]:
                     continue
                 units.append(Unit(f"{b['name']}/{pr['name'].replace('/', '-')}", pr["name"],
                                   "exb", sum(sample_bytes(b, i) for i in pr["sids"]),
-                                  (str(f), pr), group=g, n_presets=1, n_samples=len(pr["sids"])))
+                                  (str(self.path), f, pr), group=g, n_presets=1, n_samples=len(pr["sids"])))
         return units
 
     def scan(self) -> list[Unit]:
@@ -270,7 +263,7 @@ def _source(iso: str, sources: dict) -> str:
 def outside_items(library: Path, folder: str) -> list[Path]:
     """Products in a source folder beside the library (`../EmulatorX`): its
     folders and archives, and the archives one folder down."""
-    from .exb import ARCHIVES
+    from .store import ARCHIVES
     root = (library / ".." / folder).resolve()
     out = []
     for p in sorted(root.iterdir()) if root.is_dir() else []:

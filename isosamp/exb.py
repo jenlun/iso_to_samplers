@@ -12,14 +12,9 @@ same 57 Hz..20 kHz cutoff scale, the same cord sources and destinations. So
 the depths go through mpc2emu's E4 laws (cord amount -> cents through the
 voice's own corner, velocity -> volume in dB), as its E4B reader does.
 
-Carried: key/velocity ranges, root, tuning, fixed pitch, volume, pan, loops,
-amp envelope, low/high/band-pass filter with the cutoff the preset starts at
-(controller A's initial value opens many parked filters), resonance, filter
-envelope and its depth, cutoff key tracking, velocity to volume and cutoff,
-LFO 1 and 2 to pitch and cutoff.
-Not carried: crossfades, sample start offset, the pitch (aux) envelope, LFO
-to volume and pan, effects, and the E-mu-only filters (phasers, formants,
-morph filters)."""
+This module reads the banks and converts for the S6000 (the model's ADSR,
+one filter, LFO depths); exb_e4 writes native EOS voices for the E6400.
+See docs/EMULATORX.md."""
 from __future__ import annotations
 
 import struct
@@ -45,6 +40,11 @@ MIN_STATIC_CUTOFF = 0.05     # below this with an unconvertible cord: leave the 
 SRC_KEY, SRC_KEY_C = 0x08, 0x09
 SRC_VEL = {0x0A: "Vel+", 0x0B: "Vel~", 0x0C: "Vel<"}
 SRC_MIDI_A = 0x14
+# Controllers A..P in E5IC order, as EOS numbers its sources (in banks of
+# eight: A B at 0x14, C..H at 0x20, I..P at 0x28, which EOS does not have).
+# ConvertWithMoss reads 0x14..0x23 as A..P; 0x16/0x17 are the foot switches
+# (0x16 -> 0x08 FtSw1 -> KeySust is in 338,000 voices).
+CTRL_SRC = [0x14, 0x15, 0x20, 0x21, 0x22, 0x23, 0x24, 0x25] + list(range(0x28, 0x30))
 SRC_FENV = (0x50, 0x51)
 SRC_LFO1, SRC_LFO2 = (0x60, 0x61), (0x68, 0x69)
 DST_PITCH, DST_CUTOFF, DST_RES, DST_VOL = 0x30, 0x38, 0x39, 0x40
@@ -167,56 +167,46 @@ def _toc(data: bytes) -> list[tuple[bytes, int, int, int, str]]:
 
 # ---- banks ------------------------------------------------------------------
 
-def bank_files(path: Path) -> list[Path]:
-    """The .exb bank files of a product folder (a folder may itself be named .exb)."""
-    if path.is_file():
-        return [path] if path.suffix.lower() == ".exb" else []
-    return sorted((p for p in path.rglob("*") if p.is_file() and p.suffix.lower() == ".exb"
-                   and not p.name.startswith("._")), key=lambda p: str(p).casefold())
+def bank_files(path: str) -> list[str]:
+    """The .exb banks of a product (a folder, .zip or .7z), as paths inside it."""
+    from .store import open_store
+    return sorted((n for n in open_store(path).names if n.lower().endswith(".exb")),
+                  key=str.casefold)
 
 
 def is_exb(path: Path) -> bool:
-    return bool(bank_files(path)) if path.exists() else False
+    """A product folder or archive holding Emulator X banks."""
+    from .store import ARCHIVES
+    if path.is_file() and path.suffix.lower() not in ARCHIVES:
+        return False
+    if path.is_dir() and not any(path.rglob("*.exb")):
+        return False
+    return bool(bank_files(str(path))) if path.exists() else False
 
 
-ARCHIVES = (".zip", ".7z")
-CACHE = Path(__file__).resolve().parents[1] / "out" / "cache"
+def bank_folders(files: list[str]) -> dict[str, str | None]:
+    """A product whose banks sit in category folders (Emax: 'Emax Brass &
+    Winds/...', MSO: 'Brass/Large Brass/...') is grouped by those folders;
+    None for every bank when there are fewer than two (a flat product)."""
+    out = {}
+    for f in files:
+        parts = f.split("/")[:-1]
+        bank = f.rsplit("/", 1)[-1][:-4]
+        if parts and parts[-1].casefold() in (bank.casefold(), (bank + ".exb").casefold()):
+            parts = parts[:-1]                     # the bank's own folder
+        out[f] = parts[-1] if len(parts) > 1 else None    # parts[0] is the product
+    return out if len(set(out.values()) - {None}) >= 2 else dict.fromkeys(files)
 
 
-def unpacked(path: Path) -> Path:
-    """A product folder as is; an archive unpacked once into out/cache/<name>/
-    (the library is never written to)."""
-    if path.suffix.lower() not in ARCHIVES:
-        return path
-    dest = CACHE / path.name
-    done = dest / ".unpacked"
-    if not done.exists():
-        import shutil
-        shutil.rmtree(dest, ignore_errors=True)
-        dest.mkdir(parents=True)
-        if path.suffix.lower() == ".zip":
-            import zipfile
-            with zipfile.ZipFile(path) as z:
-                for m in z.infolist():
-                    if not (m.filename.startswith("__MACOSX/") or "/._" in m.filename):
-                        z.extract(m, dest)
-        else:
-            try:
-                import py7zr
-            except ImportError as ex:
-                raise RuntimeError(f"{path.name}: .7z needs py7zr (pip install py7zr)") from ex
-            with py7zr.SevenZipFile(path) as z:
-                z.extractall(dest)
-        done.touch()
-    return dest
-
-
-def preset_groups(bank: dict, several: bool) -> list[str]:
-    """A group per preset. A product of several banks: the bank. One bank: its
-    preset categories when most presets have one, else the E-mu name prefix
-    ('str:Chambrln' -> 'STR') when most presets carry one, else the bank."""
+def preset_groups(bank: dict, several: bool, folder: str | None = None) -> list[str]:
+    """A group per preset. A product with category folders: the folder. Several
+    banks: the bank. One bank: its preset categories when most presets have
+    one, else the E-mu name prefix ('str:Chambrln' -> 'STR') when most
+    presets carry one, else the bank."""
     import re
     ps = bank["presets"]
+    if folder:
+        return [folder] * len(ps)
     if several or not ps:
         return [bank["name"]] * len(ps)
     if sum(1 for p in ps if p["category"]) >= 0.8 * len(ps):
@@ -229,13 +219,16 @@ def preset_groups(bank: dict, several: bool) -> list[str]:
 
 
 @lru_cache(maxsize=8)
-def read_bank(path: str) -> dict:
-    """{'name', 'presets': [{'name', 'category', 'chunk', 'sids'}], 'samples': {idx: ref}}.
-    A sample ref is (file, payload offset, payload size) or None when missing."""
-    p = Path(path)
-    data = p.read_bytes()
-    pool_dir = p.parent / "SamplePool"
-    bank = p.stem
+def read_bank(path: str, rel: str) -> dict:
+    """Bank `rel` of the product at `path`:
+    {'name', 'presets': [{'name', 'category', 'chunk', 'sids'}], 'samples': {idx: ref}}.
+    A sample ref is (file in the product, payload offset or None, size), or
+    None when the sample is not there."""
+    from .store import open_store
+    st = open_store(path)
+    data = st.read(rel)
+    folder = rel.rsplit("/", 1)[0] + "/" if "/" in rel else ""
+    bank = rel.rsplit("/", 1)[-1][:-4]
     presets, samples = [], {}
     pool = None
     for tag, size, off, idx, name in _toc(data):
@@ -249,21 +242,27 @@ def read_bank(path: str) -> dict:
             presets.append({"name": pname, "category": cat, "chunk": ch,
                             "sids": sorted(_preset_sids(ch))})
         elif tag == b"E5SL":
-            f = pool_dir / f"{bank}SL{idx:03d}.ebl"
-            samples[idx] = (str(f), None, f.stat().st_size) if f.exists() else None
+            # The file is numbered by the link's payload, which is not always
+            # its index (Vintage X Pro, Mo'Phatt: link 1 is SL042.ebl).
+            num = struct.unpack_from(">I", data, off)[0] if size >= 4 else idx
+            f = (st.find(f"{folder}SamplePool/{bank}SL{num:03d}.ebl")
+                 or st.find(f"{folder}SamplePool/{bank}SL{idx:03d}.ebl"))
+            samples[idx] = (f, None, st.size(f)) if f else None
         elif tag == b"EXSL":
             if pool is None:
-                pool = _pool(pool_dir / f"{bank}.ebl")
+                f = st.find(f"{folder}SamplePool/{bank}.ebl")
+                pool = {i: (f, o, n) for t, n, o, i, _ in _toc(_file(path, f))
+                        if t == b"E5S1"} if f else {}
             num = struct.unpack_from(">I", data, off)[0] if size >= 4 else 0
             samples[idx] = pool.get(num)
-    return {"name": bank, "presets": presets, "samples": samples}
+    return {"name": bank, "path": path, "presets": presets, "samples": samples}
 
 
-def _pool(f: Path) -> dict:
-    if not f.exists():
-        return {}
-    data = f.read_bytes()
-    return {idx: (str(f), off, size) for tag, size, off, idx, _ in _toc(data) if tag == b"E5S1"}
+@lru_cache(maxsize=2)
+def _file(path: str, rel: str) -> bytes:
+    """A sample pool file, kept while its samples are read one by one."""
+    from .store import open_store
+    return open_store(path).read(rel)
 
 
 def _preset_sids(preset: Chunk) -> set[int]:
@@ -282,14 +281,16 @@ def sample_bytes(bank: dict, sid: int) -> int:
     return 0 if ref is None else ref[2]
 
 
-def read_sample(ref) -> dict:
+def read_sample(path: str, ref) -> dict:
     """{'name', 'rate', 'pcm' (int16 interleaved), 'channels', 'loop'} of one sample."""
+    from .store import open_store
     f, off, size = ref
-    data = Path(f).read_bytes()
     if off is None:                           # one sample per file
-        toc = _toc(data)
-        off = toc[0][2]
+        data = open_store(path).read(f)
+        off = _toc(data)[0][2]
         size = len(data) - off
+    else:                                     # one of many in a pool file
+        data = _file(path, f)
     end = off + size
     u32 = lambda p: struct.unpack_from("<I", data, off + p)[0]   # noqa: E731
     rate = u32(104)
@@ -299,7 +300,7 @@ def read_sample(ref) -> dict:
     n_l, n_r = le - ls, re_ - rs
     stereo = rs != ls and n_r > 0 and n_r == n_l
     if rate <= 0 or n_l <= 0 or off + ls + n_l > end:
-        raise ValueError(f"malformed sample in {Path(f).name}")
+        raise ValueError(f"malformed sample in {f}")
     frames = n_l // bps
 
     def chan(start):
@@ -362,9 +363,8 @@ def _envelope(v: Chunk, index: int):
 def _controller_offset(cords, init, dst) -> float:
     off = 0.0
     for s, d, a in cords:
-        c = s - SRC_MIDI_A
-        if d == dst and 0 <= c < 16 and init[c] >= 0:
-            off += init[c] / 127.0 * a
+        if d == dst and s in CTRL_SRC and init[CTRL_SRC.index(s)] >= 0:
+            off += init[CTRL_SRC.index(s)] / 127.0 * a
     return off
 
 
@@ -462,7 +462,7 @@ def _layer(P: dict):
 def _load(bank: dict, sid: int, out_bank, taken: set[str]) -> str:
     from models.common import LoopType, SampleData
     from .extract import _unique
-    s = read_sample(bank["samples"][sid])
+    s = read_sample(bank["path"], bank["samples"][sid])
     name = _unique(s["name"] or f"SMP {sid}", taken)
     lp = s["loop"]
     out_bank.samples.append(SampleData(
@@ -472,11 +472,16 @@ def _load(bank: dict, sid: int, out_bank, taken: set[str]) -> str:
     return name
 
 
-def add_presets(path: str, presets: list[dict], out_bank, taken: set[str], source: str,
-                log: list[str]) -> int:
-    """Append `presets` (entries of read_bank(path)['presets']) to `out_bank`."""
-    from models.common import Preset, ZoneMapping
-    bank = read_bank(path)
+def add_presets(path: str, rel: str, presets: list[dict], out_bank, taken: set[str],
+                source: str, log: list[str], target: str = "akai") -> int:
+    """Append `presets` (entries of read_bank(path, rel)['presets']) to `out_bank`.
+
+    target "emu": one VoiceLayer per Emulator X voice carrying its native EOS
+    voice bytes (exb_e4), for the E4B writer. target "akai": voices converted
+    to the model's envelopes, filter and LFOs, layers merged by settings."""
+    from models.common import Preset, VoiceLayer, ZoneMapping
+    from .exb_e4 import e4_voice, preset_header
+    bank = read_bank(path, rel)
     loaded: dict = getattr(out_bank, "_exb_loaded", {})
     out_bank._exb_loaded = loaded
     n = 0
@@ -486,9 +491,18 @@ def add_presets(path: str, presets: list[dict], out_bank, taken: set[str], sourc
         init = [-1 if not ic or ic.u8(4 + i) == 0xFF else ic.u8(4 + i) for i in range(16)]
         layers: dict[tuple, object] = {}
         vl = ch.list(b"E5VL")
-        for v in (vl.children() if vl else []):
+        for vi, v in enumerate(vl.children() if vl else []):
             if v.tag != b"E5V1":
                 continue
+            native = None
+            if target == "emu":
+                native = VoiceLayer(zones=[])
+                native.firmware_raw = {
+                    "voice_fixed": e4_voice(v, init, log, f"{pr['name']} v{vi}"),
+                    # the writer's: zone-table structure, and the velocity
+                    # window of each velocity layer it splits off
+                    "voice_keep": (2, 3, 4, 18, 21)}
+                layers[("native", vi)] = native
             kw = _windows(v.list(b"TWL "))
             vk, vv = (kw + [(0, 127)] * 2)[:2]
             osc, amp = v.child(b"E5Oc"), v.child(b"E5Am")
@@ -513,7 +527,7 @@ def add_presets(path: str, presets: list[dict], out_bank, taken: set[str], sourc
                 if bank["samples"].get(sid) is None:
                     log.append(f"{pr['name']}: sample {sid} missing")
                     continue
-                key = (path, sid)
+                key = (path, rel, sid)
                 if key not in loaded:
                     try:
                         loaded[key] = _load(bank, sid, out_bank, taken)
@@ -526,6 +540,11 @@ def add_presets(path: str, presets: list[dict], out_bank, taken: set[str], sourc
                 lo, hi = max(vk[0], zk[0]), min(vk[1], zk[1])
                 vlo, vhi = max(vv[0], zv[0]), min(vv[1], zv[1])
                 if lo > hi or vlo > vhi:
+                    continue
+                if native is not None:
+                    native.zones.append(ZoneMapping(
+                        sample_name=loaded[key], lo_key=lo, hi_key=hi, lo_vel=vlo,
+                        hi_vel=vhi, root_key=root))
                     continue
                 if P is None:
                     P = _voice_params(v, init)
@@ -542,10 +561,13 @@ def add_presets(path: str, presets: list[dict], out_bank, taken: set[str], sourc
                         sample_name=loaded[key], lo_key=a, hi_key=b, lo_vel=vlo, hi_vel=vhi,
                         root_key=r, coarse_tune=semis + c_semi,
                         fine_tune=int(round(cents - 100 * c_semi)), pan=pan, volume=vol))
+        layers = {k: ly for k, ly in layers.items() if ly.zones}
         if not layers:
             log.append(f"{pr['name']}: no zone has a sample, skipped")
             continue
         preset = Preset(name=pr["name"][:16], voices=list(layers.values()))
+        if target == "emu":
+            preset.firmware_raw = {"hdr": preset_header(init)}
         preset.source = source
         out_bank.presets.append(preset)
         n += 1

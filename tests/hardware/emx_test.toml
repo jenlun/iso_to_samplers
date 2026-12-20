@@ -1,12 +1,19 @@
-# Emulator X test set: three products of different build, for a first
-# hardware check (see EMX_TEST.md).
+# Emulator X test set for a hardware check (see EMX_TEST.md):
+#   isosamp --config tests/hardware/emx_test.toml --out out/emx_test \
+#           --images out/emx_test/images build both
+# Read straight from the archives in EmulatorX/ZIPs.
 [sources]
 EmulatorX = "Emulator X"
 
 [[disc]]
-iso = "../EmulatorX/Proteus 1"
+iso = "../EmulatorX/ZIPs/Proteus 1.zip"
 name = "Proteus 1"
 short = "Proteus 1"
+
+[[disc]]
+iso = "../EmulatorX/ZIPs/Proteus 2000.exb.7z"
+name = "Proteus 2000"
+short = "Proteus 2000"
 
 [[disc]]
 iso = "../EmulatorX/ZIPs/Vintage Keys.zip"
@@ -14,6 +21,11 @@ name = "Vintage Keys"
 short = "Vintage Keys"
 
 [[disc]]
-iso = "../EmulatorX/Virtuoso"
+iso = "../EmulatorX/ZIPs/Virtuoso.zip"
 name = "Virtuoso"
 short = "Virtuoso"
+
+[[disc]]
+iso = "../EmulatorX/ZIPs/Xtreme Lead-1.zip"
+name = "Xtreme Lead-1"
+short = "Xtreme Lead-1"

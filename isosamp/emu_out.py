@@ -46,7 +46,7 @@ def write_bank(b: EmuBank, dest: Path, log: list[str]) -> dict:
         srcs = srcs or [b.units[0].key] * n_presets
         presets = [[p.name, s] for p, s in zip(parsed.presets, srcs)]
     else:
-        bank = units_bank(b.disc, b.units, b.name, log)
+        bank = units_bank(b.disc, b.units, b.name, log, target="emu")
         if not bank.presets:
             raise ValueError(f"{b.name}: no presets")
         with quiet(log):

@@ -81,10 +81,10 @@ def _shared_sizes(disc: Disc, units: list[Unit]) -> dict:
         out: dict = {}
         sizes: dict = {}
         for u in units:
-            f, pr = u.ref
-            out[id(u)] = {(f, i) for i in pr["sids"]}
+            path, rel, pr = u.ref
+            out[id(u)] = {(rel, i) for i in pr["sids"]}
             for i in pr["sids"]:
-                sizes[(f, i)] = sample_bytes(read_bank(f), i)
+                sizes[(rel, i)] = sample_bytes(read_bank(path, rel), i)
         out["len"] = sizes
         return out
     if not units or units[0].kind != "roland":
