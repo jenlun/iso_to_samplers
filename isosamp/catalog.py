@@ -252,6 +252,10 @@ def load_discs(config: Path, library: Path, only: list[str] | None = None) -> li
             skip=re.compile(d["skip"]) if d.get("skip") else None,
             art=config.parent / d["art"] if d.get("art") else None,
             source=_source(d["iso"], sources), peers=peers.get(_source(d["iso"], sources), [])))
+    names = [d.name for d in discs]
+    dup = sorted({n for n in names if names.count(n) > 1})
+    if dup:   # the image records and the catalogue find discs by name
+        raise ValueError(f"discs.toml: more than one disc named {', '.join(dup)}")
     # By name, so the catalogue and the images run alphabetically whatever
     # order discs.toml lists them in; numbers compare as numbers (Vol. 2 < Vol. 10).
     discs.sort(key=lambda d: [int(t) if t.isdigit() else t.casefold()

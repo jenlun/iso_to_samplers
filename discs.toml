@@ -1087,7 +1087,6 @@ short = "Classic Series13"
 [[disc]]
 iso = "../EmulatorX/ZIPs/E-MU Emax.zip"
 name = "E-mu Emax Library"
-art = "art/fl-e-mu-emax-library.jpg"
 art = "art/emx-emax.jpg"
 short = "Emax Library"
 
@@ -1379,7 +1378,8 @@ short = "Emulator II"
 
 [[disc]]
 iso = "../Akai sound disks/S-900 - My disks/Emax"
-name = "E-mu Emax Library"
+name = "E-mu Emax Library (S900)"
+art = "art/fl-e-mu-emax-library.jpg"
 short = "Emax Library"
 
 [[disc]]
