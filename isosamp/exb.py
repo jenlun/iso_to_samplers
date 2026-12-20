@@ -1,0 +1,552 @@
+"""E-mu Emulator X banks (.exb with a SamplePool folder of .ebl samples).
+
+The layout is from ConvertWithMoss (documentation/design/EMULATORX_FORMAT.md
+and format/emu/emulatorx/, LGPL): an IFF-like FORM E5B0 whose TOC2 lists the
+presets (E5P1) and the samples (E5SL: a sample file SamplePool/<bank>SL<nnn>.ebl;
+EXSL: a sample in one pool file SamplePool/<bank>.ebl). A preset is a list of
+voices (E5V1), each with a key and velocity window, oscillator, amplifier,
+filter, three envelopes, two LFOs, 36 modulation cords and a zone list.
+
+The Emulator X is the E4's engine in software: the same filter types, the
+same 57 Hz..20 kHz cutoff scale, the same cord sources and destinations. So
+the depths go through mpc2emu's E4 laws (cord amount -> cents through the
+voice's own corner, velocity -> volume in dB), as its E4B reader does.
+
+Carried: key/velocity ranges, root, tuning, fixed pitch, volume, pan, loops,
+amp envelope, low/high/band-pass filter with the cutoff the preset starts at
+(controller A's initial value opens many parked filters), resonance, filter
+envelope and its depth, cutoff key tracking, velocity to volume and cutoff,
+LFO 1 and 2 to pitch and cutoff.
+Not carried: crossfades, sample start offset, the pitch (aux) envelope, LFO
+to volume and pan, effects, and the E-mu-only filters (phasers, formants,
+morph filters)."""
+from __future__ import annotations
+
+import struct
+from functools import lru_cache
+from pathlib import Path
+
+import numpy as np
+
+from . import env  # noqa: F401
+
+TOC_ENTRY = 78
+CHUNK_OVERHEAD = 10          # tag, size, 2-byte index in front of a TOC'd chunk
+NAME_LEN = 64
+
+# E5Fl filter type -> MPC filter enum of the model
+FILTER_TYPE = {0: 3, 1: 2, 2: 4,          # low-pass 4/2/6-pole
+               8: 7, 9: 8,                # high-pass 2/4-pole
+               16: 11, 17: 12}            # band-pass 2/4-pole
+CUTOFF_MIN_HZ, CUTOFF_MAX_HZ = 57.0, 20000.0
+MIN_STATIC_CUTOFF = 0.05     # below this with an unconvertible cord: leave the filter out
+
+# cord sources and destinations (the EOS numbering)
+SRC_KEY, SRC_KEY_C = 0x08, 0x09
+SRC_VEL = {0x0A: "Vel+", 0x0B: "Vel~", 0x0C: "Vel<"}
+SRC_MIDI_A = 0x14
+SRC_FENV = (0x50, 0x51)
+SRC_LFO1, SRC_LFO2 = (0x60, 0x61), (0x68, 0x69)
+DST_PITCH, DST_CUTOFF, DST_RES, DST_VOL = 0x30, 0x38, 0x39, 0x40
+KEY_TRACK_FULL = 0.713       # octaves of cutoff per octave of key at +100% from key +
+
+LFO_SHAPE = {0x00: "triangle", 0x01: "sine", 0x02: "sawtooth", 0x03: "square",
+             0x0F: "hemiquaver", 0xFF: "random"}
+
+# Envelope times: a 0..1 position on a 256-entry table (ConvertWithMoss,
+# EmulatorXEnvelopeTime, from EmulatorX.exe): 128 E-mu times, then semitone steps.
+_TIMES = [
+    0.000, 0.012, 0.024, 0.036, 0.048, 0.054, 0.060, 0.066, 0.072, 0.078, 0.084, 0.090,
+    0.108, 0.114, 0.126, 0.132, 0.138, 0.150, 0.168, 0.174, 0.192, 0.198, 0.216, 0.228,
+    0.246, 0.258, 0.282, 0.294, 0.318, 0.336, 0.360, 0.384, 0.408, 0.432, 0.456, 0.486,
+    0.516, 0.552, 0.582, 0.618, 0.654, 0.696, 0.738, 0.786, 0.834, 0.876, 0.930, 0.984,
+    1.044, 1.104, 1.170, 1.236, 1.314, 1.392, 1.470, 1.560, 1.650, 1.740, 1.842, 1.950,
+    2.064, 2.184, 2.310, 2.442, 2.586, 2.730, 2.892, 3.060, 3.234, 3.420, 3.618, 3.822,
+    4.044, 4.278, 4.518, 4.776, 5.052, 5.340, 5.646, 5.970, 6.318, 6.672, 7.056, 7.464,
+    7.896, 8.346, 8.826, 9.336, 9.870, 10.446, 11.058, 11.700, 12.384, 13.110, 13.878,
+    14.694, 15.564, 16.494, 17.484, 18.534, 19.656, 20.856, 22.134, 23.508, 24.972,
+    26.544, 28.242, 30.060, 32.022, 34.146, 36.438, 38.934, 41.646, 44.604, 47.844,
+    51.408, 55.344, 59.700, 64.566, 70.032, 76.224, 83.280, 91.404, 100.872, 112.092,
+    125.652, 142.362, 163.600]
+_TABLE = _TIMES + [_TIMES[-1] * 2 ** ((i - 127) / 12) for i in range(128, 256)]
+_LOW_RATES = (2 / 3, 0.7, 0.75, 0.8, 5 / 6, 0.9)
+_RATE_RATIOS = (1.0, 25 / 24, 1.125, 1.2, 1.25, 4 / 3, 1.4, 1.5, 1.6, 5 / 3, 1.8, 1.875)
+
+
+def env_seconds(pos: float, level_change: float) -> float:
+    p = max(0.0, min(1.0, pos)) * 255
+    i = min(int(p), 254)
+    return (_TABLE[i] + (p - i) * (_TABLE[i + 1] - _TABLE[i])) * level_change
+
+
+def _beats(rate: int) -> float:
+    if rate < 7:
+        return _LOW_RATES[rate - 1] / 16
+    s = rate - 7
+    return _RATE_RATIOS[s % 12] * 2 ** (s // 12) / 16
+
+
+def tempo_seconds(pos: float, bpm: float = 120.0) -> float:
+    p = max(0.0, min(1.0, pos)) * 127
+    r = min(int(p), 126)
+    f = p - r
+    b = f * _beats(1) if r == 0 else 1 / (1 / _beats(r) + f * (1 / _beats(r + 1) - 1 / _beats(r)))
+    return b * 60 / bpm
+
+
+# ---- chunks -----------------------------------------------------------------
+
+class Chunk:
+    __slots__ = ("tag", "data", "off", "size")
+
+    def __init__(self, tag: bytes, data: bytes, off: int, size: int):
+        self.tag, self.data, self.off, self.size = tag, data, off, size
+
+    def children(self) -> list["Chunk"]:
+        skip = 4 if self.tag == b"LIST" else 0
+        return parse(self.data, self.off + skip, self.size - skip)
+
+    def child(self, tag: bytes) -> "Chunk | None":
+        return next((c for c in self.children() if c.tag == tag), None)
+
+    def list(self, kind: bytes) -> "Chunk | None":
+        return next((c for c in self.children() if c.tag == b"LIST" and c.size >= 4
+                     and self.data[c.off:c.off + 4] == kind), None)
+
+    def u8(self, p: int) -> int:
+        return self.data[self.off + p] if 0 <= p < self.size else 0
+
+    def s8(self, p: int) -> int:
+        v = self.u8(p)
+        return v - 256 if v > 127 else v
+
+    def u16(self, p: int) -> int:
+        return struct.unpack_from(">H", self.data, self.off + p)[0] if p + 2 <= self.size else 0
+
+    def f32(self, p: int) -> float:
+        return struct.unpack_from(">f", self.data, self.off + p)[0] if p + 4 <= self.size else 0.0
+
+
+def parse(data: bytes, off: int, length: int) -> list[Chunk]:
+    """Nested chunks: tag(4) size(4) payload. One that runs past its parent is
+    cut there (the ZERO-G banks' voice lists claim 92 bytes too many)."""
+    out, end, p = [], min(off + length, len(data)), off
+    while p + 8 <= end:
+        size = struct.unpack_from(">I", data, p + 4)[0]
+        avail = min(size, end - p - 8)
+        out.append(Chunk(data[p:p + 4], data, p + 8, avail))
+        p += 8 + avail
+    return out
+
+
+def _name(data: bytes, off: int) -> str:
+    raw = data[off:off + NAME_LEN]
+    s = raw[:len(raw) // 2 * 2].decode("utf-16-le", "replace")
+    return s.split("\0", 1)[0].strip()
+
+
+def _toc(data: bytes) -> list[tuple[bytes, int, int, int, str]]:
+    """(tag, payload size, payload offset, index, name) per table entry."""
+    if data[:4] != b"FORM" or data[8:12] != b"E5B0":
+        raise ValueError("not an Emulator X file")
+    p = 12
+    while p + 8 <= len(data):
+        size = struct.unpack_from(">I", data, p + 4)[0]
+        if data[p:p + 4] == b"TOC2":
+            out = []
+            for q in range(p + 8, p + 8 + size - TOC_ENTRY + 1, TOC_ENTRY):
+                tag = data[q:q + 4]
+                sz, off = struct.unpack_from(">II", data, q + 4)
+                idx = struct.unpack_from(">H", data, q + 12)[0]
+                if off + CHUNK_OVERHEAD + sz <= len(data):
+                    out.append((tag, sz, off + CHUNK_OVERHEAD, idx, _name(data, q + 14)))
+            return out
+        p += 8 + size
+    raise ValueError("no TOC2")
+
+
+# ---- banks ------------------------------------------------------------------
+
+def bank_files(path: Path) -> list[Path]:
+    """The .exb bank files of a product folder (a folder may itself be named .exb)."""
+    if path.is_file():
+        return [path] if path.suffix.lower() == ".exb" else []
+    return sorted((p for p in path.rglob("*") if p.is_file() and p.suffix.lower() == ".exb"
+                   and not p.name.startswith("._")), key=lambda p: str(p).casefold())
+
+
+def is_exb(path: Path) -> bool:
+    return bool(bank_files(path)) if path.exists() else False
+
+
+ARCHIVES = (".zip", ".7z")
+CACHE = Path(__file__).resolve().parents[1] / "out" / "cache"
+
+
+def unpacked(path: Path) -> Path:
+    """A product folder as is; an archive unpacked once into out/cache/<name>/
+    (the library is never written to)."""
+    if path.suffix.lower() not in ARCHIVES:
+        return path
+    dest = CACHE / path.name
+    done = dest / ".unpacked"
+    if not done.exists():
+        import shutil
+        shutil.rmtree(dest, ignore_errors=True)
+        dest.mkdir(parents=True)
+        if path.suffix.lower() == ".zip":
+            import zipfile
+            with zipfile.ZipFile(path) as z:
+                for m in z.infolist():
+                    if not (m.filename.startswith("__MACOSX/") or "/._" in m.filename):
+                        z.extract(m, dest)
+        else:
+            try:
+                import py7zr
+            except ImportError as ex:
+                raise RuntimeError(f"{path.name}: .7z needs py7zr (pip install py7zr)") from ex
+            with py7zr.SevenZipFile(path) as z:
+                z.extractall(dest)
+        done.touch()
+    return dest
+
+
+def preset_groups(bank: dict, several: bool) -> list[str]:
+    """A group per preset. A product of several banks: the bank. One bank: its
+    preset categories when most presets have one, else the E-mu name prefix
+    ('str:Chambrln' -> 'STR') when most presets carry one, else the bank."""
+    import re
+    ps = bank["presets"]
+    if several or not ps:
+        return [bank["name"]] * len(ps)
+    if sum(1 for p in ps if p["category"]) >= 0.8 * len(ps):
+        return [(p["category"].strip().title() if p["category"].islower()
+                 else p["category"].strip()) or "Misc" for p in ps]
+    pre = [re.match(r"^([A-Za-z]{2,4})\s*:", p["name"]) for p in ps]
+    if sum(1 for m in pre if m) >= 0.8 * len(ps):
+        return [m.group(1).upper() if m else "Misc" for m in pre]
+    return [bank["name"]] * len(ps)
+
+
+@lru_cache(maxsize=8)
+def read_bank(path: str) -> dict:
+    """{'name', 'presets': [{'name', 'category', 'chunk', 'sids'}], 'samples': {idx: ref}}.
+    A sample ref is (file, payload offset, payload size) or None when missing."""
+    p = Path(path)
+    data = p.read_bytes()
+    pool_dir = p.parent / "SamplePool"
+    bank = p.stem
+    presets, samples = [], {}
+    pool = None
+    for tag, size, off, idx, name in _toc(data):
+        if tag == b"E5P1":
+            ch = Chunk(b"E5P1", data, off, size)
+            hdr = ch.child(b"Phdr")
+            if hdr is None:
+                continue
+            pname = _name(data, hdr.off + 4) or name
+            cat = _name(data, hdr.off + 68)
+            presets.append({"name": pname, "category": cat, "chunk": ch,
+                            "sids": sorted(_preset_sids(ch))})
+        elif tag == b"E5SL":
+            f = pool_dir / f"{bank}SL{idx:03d}.ebl"
+            samples[idx] = (str(f), None, f.stat().st_size) if f.exists() else None
+        elif tag == b"EXSL":
+            if pool is None:
+                pool = _pool(pool_dir / f"{bank}.ebl")
+            num = struct.unpack_from(">I", data, off)[0] if size >= 4 else 0
+            samples[idx] = pool.get(num)
+    return {"name": bank, "presets": presets, "samples": samples}
+
+
+def _pool(f: Path) -> dict:
+    if not f.exists():
+        return {}
+    data = f.read_bytes()
+    return {idx: (str(f), off, size) for tag, size, off, idx, _ in _toc(data) if tag == b"E5S1"}
+
+
+def _preset_sids(preset: Chunk) -> set[int]:
+    out = set()
+    vl = preset.list(b"E5VL")
+    for v in (vl.children() if vl else []):
+        zl = v.list(b"E5ZL") if v.tag == b"E5V1" else None
+        for z in (zl.children() if zl else []):
+            if z.tag == b"Zhdr" and z.u16(4):
+                out.add(z.u16(4))
+    return out
+
+
+def sample_bytes(bank: dict, sid: int) -> int:
+    ref = bank["samples"].get(sid)
+    return 0 if ref is None else ref[2]
+
+
+def read_sample(ref) -> dict:
+    """{'name', 'rate', 'pcm' (int16 interleaved), 'channels', 'loop'} of one sample."""
+    f, off, size = ref
+    data = Path(f).read_bytes()
+    if off is None:                           # one sample per file
+        toc = _toc(data)
+        off = toc[0][2]
+        size = len(data) - off
+    end = off + size
+    u32 = lambda p: struct.unpack_from("<I", data, off + p)[0]   # noqa: E731
+    rate = u32(104)
+    is_float = data[off + 115] == 4
+    bps = 4 if is_float else 2
+    ls, rs, le, re_ = u32(72), u32(76), u32(80), u32(84)
+    n_l, n_r = le - ls, re_ - rs
+    stereo = rs != ls and n_r > 0 and n_r == n_l
+    if rate <= 0 or n_l <= 0 or off + ls + n_l > end:
+        raise ValueError(f"malformed sample in {Path(f).name}")
+    frames = n_l // bps
+
+    def chan(start):
+        raw = data[off + start:off + start + frames * bps]
+        if is_float:
+            x = np.frombuffer(raw, dtype="<f4")
+            return np.clip(np.round(x * 32767.0), -32768, 32767).astype("<i2")
+        return np.frombuffer(raw, dtype="<i2")
+
+    pcm = np.stack([chan(ls), chan(rs)], axis=1).reshape(-1) if stereo else chan(ls)
+    loop = None
+    if struct.unpack_from("<H", data, off + 110)[0]:
+        a = (u32(88) - ls) // bps
+        b = min((u32(96) - ls) // bps, frames - 1)
+        if 0 <= a < b:
+            loop = (a, b)
+    return {"name": _name(data, off + 4), "rate": rate, "pcm": pcm.astype("<i2").tobytes(),
+            "channels": 2 if stereo else 1, "loop": loop}
+
+
+# ---- presets -> model -------------------------------------------------------
+
+def _windows(lst: Chunk | None) -> list[tuple[int, int]]:
+    out = []
+    for w in (lst.children() if lst else []):
+        if w.tag == b"ETW ":
+            out.append((w.u8(4), w.u8(7)))
+    return out
+
+
+def _cords(v: Chunk) -> list[tuple[int, int, float]]:
+    cl = v.list(b"CrdL")
+    return [(c.u8(4), c.u8(5), c.f32(6) / 100.0)
+            for c in (cl.children() if cl else []) if c.tag == b"E5Cd"]
+
+
+def _envelope(v: Chunk, index: int):
+    """E5Ev -> (attack, decay, sustain level 0..1, release) in seconds."""
+    el = v.list(b"EvL ")
+    evs = [c for c in (el.children() if el else []) if c.tag == b"E5Ev"]
+    if index >= len(evs):
+        return None
+    e = evs[index]
+    v1 = e.u16(2) < 2
+    tempo = e.u8(8) == 2
+    vals = [max(0.0, e.f32(10 + 9 * i)) for i in range(6)]
+    lv = [max(-1.0, min(1.0, e.f32(14 + 9 * i) / 100.0)) for i in range(6)]
+    times = []
+    for i, x in enumerate(vals):
+        x = x / 2 if v1 else x
+        if tempo:
+            times.append(tempo_seconds(x))
+        else:
+            ch = 1.0 if i == 4 else abs(lv[i] - (lv[i - 1] if i else 0.0)) or 1.0
+            times.append(env_seconds(x, ch))
+    return (times[0] + times[1], times[2] + times[3], max(0.0, min(1.0, lv[3])),
+            times[4] + times[5])
+
+
+def _controller_offset(cords, init, dst) -> float:
+    off = 0.0
+    for s, d, a in cords:
+        c = s - SRC_MIDI_A
+        if d == dst and 0 <= c < 16 and init[c] >= 0:
+            off += init[c] / 127.0 * a
+    return off
+
+
+def _voice_params(v: Chunk, init: list[int]) -> dict:
+    """The voice's synthesis settings (everything a VoiceLayer holds; the
+    per-zone values - tuning, volume, pan - are read in add_presets)."""
+    from models.common import (E4XT_VEL_AMPVOL_DB_PER_PERCENT, E4XT_VEL_PIVOT,
+                               e4xt_cord_amount_to_cents, e4xt_cutoff_hz_to_byte)
+    cords = _cords(v)
+    P: dict = {"amp": _envelope(v, 0) or (0.0, 0.0, 1.0, 0.5)}
+    for s, d, a in cords:
+        if s in SRC_VEL and d == DST_VOL and a:
+            P["vel_db"] = abs(a) * 100 * E4XT_VEL_AMPVOL_DB_PER_PERCENT
+            P["vel_pivot"] = E4XT_VEL_PIVOT[SRC_VEL[s]]
+            break
+    fl = v.child(b"E5Fl")
+    ftype = FILTER_TYPE.get(fl.u8(4)) if fl else None
+    if ftype:
+        static = fl.f32(5)
+        start = max(0.0, min(1.0, static + _controller_offset(cords, init, DST_CUTOFF)))
+        fenv = next((a for s, d, a in cords if s in SRC_FENV and d == DST_CUTOFF), 0.0)
+        modulated = any(d == DST_CUTOFF and a for s, d, a in cords)
+        if not ((start < MIN_STATIC_CUTOFF and not fenv and modulated)
+                or (ftype in (2, 3, 4) and start >= 1.0)):
+            hz = CUTOFF_MIN_HZ * (CUTOFF_MAX_HZ / CUTOFF_MIN_HZ) ** start
+            base = e4xt_cutoff_hz_to_byte(hz)
+            P["filter"] = (ftype, hz, max(0.0, min(1.0, fl.f32(9) + _controller_offset(
+                cords, init, DST_RES))))
+            if fenv:
+                P["fenv"] = (_envelope(v, 1), e4xt_cord_amount_to_cents(base, fenv * 100))
+            kt = sum(a * KEY_TRACK_FULL * (2 if s == SRC_KEY_C else 1)
+                     for s, d, a in cords if d == DST_CUTOFF and s in (SRC_KEY, SRC_KEY_C))
+            P["keytrack"] = max(-1.0, min(1.0, kt))
+            vf = next((a for s, d, a in cords if s in SRC_VEL and d == DST_CUTOFF), 0.0)
+            if vf:
+                P["vel_filter"] = e4xt_cord_amount_to_cents(base, vf * 100)
+            P["_base"] = base
+    ll = v.list(b"LFOL")
+    lfos = [c for c in (ll.children() if ll else []) if c.tag == b"E5LF"][:2]
+    for n, (lfo, srcs) in enumerate(zip(lfos, (SRC_LFO1, SRC_LFO2)), 1):
+        pitch = sum(a for s, d, a in cords if s in srcs and d == DST_PITCH)
+        cut = sum(a for s, d, a in cords if s in srcs and d == DST_CUTOFF)
+        if not pitch and not cut:
+            continue
+        P[f"lfo{n}"] = (LFO_SHAPE.get(lfo.u8(13), "sine"), max(0.08, min(18.01, lfo.f32(8))),
+                        max(0.0, min(20.0, lfo.f32(4))), lfo.u8(18) == 0, max(-1.0, min(1.0, pitch)),
+                        e4xt_cord_amount_to_cents(P.get("_base", 255.0), cut * 100) if cut else 0.0)
+    P.pop("_base", None)
+    return P
+
+
+def _sig(P: dict) -> tuple:
+    def r(x):
+        if isinstance(x, float):
+            return round(x, 4)
+        if isinstance(x, tuple):
+            return tuple(r(y) for y in x)
+        return x
+    return tuple(sorted((k, r(v)) for k, v in P.items()))
+
+
+def _layer(P: dict):
+    from models.common import (Envelope, VoiceLayer, env_level_to_byte,
+                               env_sustain_from_byte)
+    v = VoiceLayer(zones=[])
+    a, d, s, rel = P["amp"]
+    v.amp_env = Envelope(attack=max(0.001, a), decay=max(0.001, d),
+                         sustain=env_sustain_from_byte(env_level_to_byte(100 * s)),
+                         release=max(0.005, rel))
+    if "vel_db" in P:
+        v.velocity_to_volume_db = P["vel_db"]
+        v.velocity_to_volume_pivot = P["vel_pivot"]
+    if "filter" in P:
+        v.filter_type, v.filter_cutoff, v.filter_resonance = P["filter"]
+        v.filter_keytrack = P.get("keytrack", 0.0)
+        if "fenv" in P and P["fenv"][0]:
+            (fa, fd, fs, fr), cents = P["fenv"]
+            v.filter_env = Envelope(attack=max(0.001, fa), decay=max(0.001, fd), sustain=fs,
+                                    release=max(0.005, fr))
+            v.filter_env_cents = cents
+        if "vel_filter" in P:
+            v.velocity_to_filter_cents = P["vel_filter"]
+    for n in (1, 2):
+        if f"lfo{n}" in P:
+            shape, rate, delay, keysync, pitch, cut = P[f"lfo{n}"]
+            setattr(v, f"lfo{n}_shape", shape)
+            setattr(v, f"lfo{n}_rate", rate)
+            setattr(v, f"lfo{n}_delay", delay)
+            setattr(v, f"lfo{n}_sync", not keysync)
+            setattr(v, f"lfo{n}_to_pitch", pitch)
+            setattr(v, f"lfo{n}_to_filter_cents", cut)
+    return v
+
+
+def _load(bank: dict, sid: int, out_bank, taken: set[str]) -> str:
+    from models.common import LoopType, SampleData
+    from .extract import _unique
+    s = read_sample(bank["samples"][sid])
+    name = _unique(s["name"] or f"SMP {sid}", taken)
+    lp = s["loop"]
+    out_bank.samples.append(SampleData(
+        name=name, data=s["pcm"], sample_rate=s["rate"], channels=s["channels"], bit_depth=16,
+        loop_type=LoopType.FORWARD if lp else LoopType.NO_LOOP,
+        loop_start=lp[0] if lp else 0, loop_end=lp[1] if lp else 0))
+    return name
+
+
+def add_presets(path: str, presets: list[dict], out_bank, taken: set[str], source: str,
+                log: list[str]) -> int:
+    """Append `presets` (entries of read_bank(path)['presets']) to `out_bank`."""
+    from models.common import Preset, ZoneMapping
+    bank = read_bank(path)
+    loaded: dict = getattr(out_bank, "_exb_loaded", {})
+    out_bank._exb_loaded = loaded
+    n = 0
+    for pr in presets:
+        ch = pr["chunk"]
+        ic = ch.child(b"E5IC")
+        init = [-1 if not ic or ic.u8(4 + i) == 0xFF else ic.u8(4 + i) for i in range(16)]
+        layers: dict[tuple, object] = {}
+        vl = ch.list(b"E5VL")
+        for v in (vl.children() if vl else []):
+            if v.tag != b"E5V1":
+                continue
+            kw = _windows(v.list(b"TWL "))
+            vk, vv = (kw + [(0, 127)] * 2)[:2]
+            osc, amp = v.child(b"E5Oc"), v.child(b"E5Am")
+            semis = (osc.s8(14) + osc.s8(15)) if osc else 0
+            cents = osc.f32(16) if osc else 0.0
+            fixed = bool(osc and osc.u8(24) == 1)
+            vol = max(-96.0, min(10.0, amp.f32(4))) if amp else 0.0
+            pan = max(-1.0, min(1.0, amp.s8(8) / 64.0)) if amp else 0.0
+            P = None
+            zl = v.list(b"E5ZL")
+            hdr = None
+            for z in (zl.children() if zl else []):
+                if z.tag == b"Zhdr":
+                    hdr = z
+                    continue
+                if hdr is None or z.tag != b"LIST":
+                    continue
+                sid, root = hdr.u16(4), hdr.u8(10)
+                hdr = None
+                if not sid:
+                    continue
+                if bank["samples"].get(sid) is None:
+                    log.append(f"{pr['name']}: sample {sid} missing")
+                    continue
+                key = (path, sid)
+                if key not in loaded:
+                    try:
+                        loaded[key] = _load(bank, sid, out_bank, taken)
+                    except (ValueError, OSError) as ex:
+                        loaded[key] = None
+                        log.append(f"{pr['name']}: sample {sid}: {ex}")
+                if loaded[key] is None:
+                    continue
+                zk, zv = (_windows(z) + [(0, 127)] * 2)[:2]
+                lo, hi = max(vk[0], zk[0]), min(vk[1], zk[1])
+                vlo, vhi = max(vv[0], zv[0]), min(vv[1], zv[1])
+                if lo > hi or vlo > vhi:
+                    continue
+                if P is None:
+                    P = _voice_params(v, init)
+                    sig = _sig(P)
+                    if sig not in layers:
+                        layers[sig] = _layer(P)
+                layer = layers[sig]
+                c_semi = int(round(cents / 100))
+                # Fixed pitch (drums, drones): the sample plays at its own pitch
+                # on every key, so each key is rooted on itself.
+                spans = [(k, k, k) for k in range(lo, hi + 1)] if fixed else [(lo, hi, root)]
+                for a, b, r in spans:
+                    layer.zones.append(ZoneMapping(
+                        sample_name=loaded[key], lo_key=a, hi_key=b, lo_vel=vlo, hi_vel=vhi,
+                        root_key=r, coarse_tune=semis + c_semi,
+                        fine_tune=int(round(cents - 100 * c_semi)), pan=pan, volume=vol))
+        if not layers:
+            log.append(f"{pr['name']}: no zone has a sample, skipped")
+            continue
+        preset = Preset(name=pr["name"][:16], voices=list(layers.values()))
+        preset.source = source
+        out_bank.presets.append(preset)
+        n += 1
+    return n

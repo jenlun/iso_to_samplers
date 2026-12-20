@@ -43,14 +43,31 @@ class Disc:
     @property
     def is_dir(self) -> bool:
         """An already extracted S5000/S6000 CD: folders of .AKP and .WAV."""
-        return self.path.is_dir()
+        return self.path.is_dir() and not self.is_exb
+
+    @property
+    def is_exb(self) -> bool:
+        """An Emulator X product: .exb banks with their SamplePool, as a folder
+        or in a .zip/.7z archive."""
+        if not hasattr(self, "_exb"):
+            from .exb import ARCHIVES, is_exb
+            self._exb = self.path.suffix.lower() in ARCHIVES or is_exb(self.path)
+        return self._exb
+
+    @property
+    def root(self) -> Path:
+        """The disc's files: the path itself, or an archive unpacked to the cache."""
+        if self.is_exb:
+            from .exb import unpacked
+            return unpacked(self.path)
+        return self.path
 
     @property
     def is_roland(self) -> bool:
         """A Roland S-750/760/770 disc (no filesystem VinSamLib reads)."""
         if not hasattr(self, "_roland"):
             from .roland import is_roland
-            self._roland = not self.is_dir and is_roland(self.path)
+            self._roland = self.path.is_file() and not self.is_exb and is_roland(self.path)
         return self._roland
 
     @property
@@ -60,7 +77,7 @@ class Disc:
 
     @property
     def volume(self):
-        if self.is_dir or self.is_roland:
+        if self.is_dir or self.is_roland or self.is_exb:
             return None
         if self._vol is None:
             cls = sniff(str(self.path))
@@ -107,9 +124,27 @@ class Disc:
                               n_presets=1, n_samples=len(sids)))
         return units
 
+    def _scan_exb(self) -> list[Unit]:
+        """One unit per preset, keyed 'bank/preset'. Its group comes from the
+        bank (see exb.preset_groups) unless discs.toml has rules."""
+        from .exb import bank_files, preset_groups, read_bank, sample_bytes
+        files = bank_files(self.root)
+        units = []
+        for f in files:
+            b = read_bank(str(f))
+            groups = preset_groups(b, several=len(files) > 1)
+            for pr, g in zip(b["presets"], groups):
+                if not pr["sids"]:
+                    continue
+                units.append(Unit(f"{b['name']}/{pr['name'].replace('/', '-')}", pr["name"],
+                                  "exb", sum(sample_bytes(b, i) for i in pr["sids"]),
+                                  (str(f), pr), group=g, n_presets=1, n_samples=len(pr["sids"])))
+        return units
+
     def scan(self) -> list[Unit]:
         v = self.volume
-        units = self._scan_dir() if self.is_dir else self._scan_roland() if self.is_roland else []
+        units = (self._scan_dir() if self.is_dir else self._scan_roland() if self.is_roland
+                 else self._scan_exb() if self.is_exb else [])
         for folder in (v.list() if v else []):
             if self.is_akai:
                 ents = v.list(folder)
@@ -135,7 +170,8 @@ class Disc:
             if self.skip and self.skip.search(u.key):
                 continue
             part = u.key.split("/")[0]
-            u.group = next((g for g, rx in self.rules if rx.search(u.key)), auto.get(part, part))
+            u.group = next((g for g, rx in self.rules if rx.search(u.key)),
+                           u.group or auto.get(part, part))
             out.append(u)
         self.units = out
         return out
@@ -195,9 +231,7 @@ def load_discs(config: Path, library: Path, only: list[str] | None = None) -> li
             rules=[(g, re.compile(rx)) for g, rx in d.get("groups", [])],
             skip=re.compile(d["skip"]) if d.get("skip") else None,
             art=config.parent / d["art"] if d.get("art") else None,
-            # the library folder the disc is in; a folder [sources] does not
-            # name is a source of its own
-            source=sources.get(Path(d["iso"]).parts[0], Path(d["iso"]).parts[0])))
+            source=_source(d["iso"], sources)))
     # By name, so the catalogue and the images run alphabetically whatever
     # order discs.toml lists them in; numbers compare as numbers (Vol. 2 < Vol. 10).
     discs.sort(key=lambda d: [int(t) if t.isdigit() else t.casefold()
@@ -225,7 +259,38 @@ def library_items(library: Path) -> list[Path]:
     return out
 
 
+def _source(iso: str, sources: dict) -> str:
+    """The library folder the disc is in ('AKAI', or 'EmulatorX' for
+    '../EmulatorX/...'), through [sources]; a folder [sources] does not name
+    is a source of its own."""
+    folder = next(p for p in Path(iso).parts if p != "..")
+    return sources.get(folder, folder)
+
+
+def outside_items(library: Path, folder: str) -> list[Path]:
+    """Products in a source folder beside the library (`../EmulatorX`): its
+    folders and archives, and the archives one folder down."""
+    from .exb import ARCHIVES
+    root = (library / ".." / folder).resolve()
+    out = []
+    for p in sorted(root.iterdir()) if root.is_dir() else []:
+        if p.name.startswith("."):
+            continue
+        if p.is_file() and p.suffix.lower() in ARCHIVES:
+            out.append(p)
+        elif p.is_dir():
+            subs = [q for q in sorted(p.iterdir()) if q.suffix.lower() in ARCHIVES]
+            out += subs if subs and not any(p.rglob("*.exb")) else [p]
+    return out
+
+
 def unconfigured(config: Path, library: Path) -> list[Path]:
-    """Discs in the library that discs.toml does not mention."""
-    known = {d["iso"] for d in tomllib.loads(config.read_text()).get("disc", [])}
-    return [p for p in library_items(library) if p.relative_to(library).as_posix() not in known]
+    """Discs in the library, or in a source folder beside it, that discs.toml
+    does not mention."""
+    cfg = tomllib.loads(config.read_text())
+    known = {(library / d["iso"]).resolve() for d in cfg.get("disc", [])}
+    items = library_items(library)
+    for folder in cfg.get("sources", {}):
+        if not (library / folder).exists():
+            items += outside_items(library, folder)
+    return [p for p in items if p.resolve() not in known]

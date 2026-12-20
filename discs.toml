@@ -28,6 +28,9 @@ AKAI = "Akai"
 EIII = "E-mu"
 EIV = "E-mu"
 Roland = "Roland"
+# Emulator X banks sit beside the ISO folder: their iso paths start
+# "../EmulatorX/". A .zip or .7z is unpacked into out/cache/ once.
+EmulatorX = "Emulator X"
 #
 # Run `isosamp scan` after editing to see the result.
 

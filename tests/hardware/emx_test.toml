@@ -1,0 +1,19 @@
+# Emulator X test set: three products of different build, for a first
+# hardware check (see EMX_TEST.md).
+[sources]
+EmulatorX = "Emulator X"
+
+[[disc]]
+iso = "../EmulatorX/Proteus 1"
+name = "Proteus 1"
+short = "Proteus 1"
+
+[[disc]]
+iso = "../EmulatorX/ZIPs/Vintage Keys.zip"
+name = "Vintage Keys"
+short = "Vintage Keys"
+
+[[disc]]
+iso = "../EmulatorX/Virtuoso"
+name = "Virtuoso"
+short = "Virtuoso"

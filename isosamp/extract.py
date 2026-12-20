@@ -208,6 +208,9 @@ def units_bank(disc: Disc, units: list[Unit], name: str, log: list[str]) -> Bank
             add_akai_volume(disc, u, bank, log)
         elif u.kind == "akp":
             add_akp_dir(disc, u, bank, log)
+        elif u.kind == "exb":
+            from .exb import add_presets
+            add_presets(u.ref[0], [u.ref[1]], bank, {s.name for s in bank.samples}, u.key, log)
         elif u.kind == "roland":
             from .roland import add_patches
             add_patches(disc.path, [u.ref], bank, {s.name for s in bank.samples}, u.key, log)

@@ -50,12 +50,12 @@ def _pack(disc: Disc, units: list[Unit], cap: int) -> list[list[Unit]]:
     it over the size cap or E4B's preset or sample count."""
     bins: list[list[Unit]] = [[]]
     tot = [0, 0, 0]
-    shared = _roland_sizes(disc, units)
+    shared = _shared_sizes(disc, units)
     seen: set[int] = set()
     for u in units:
         np_, ns = disc.count(u)
         size = u.size
-        if shared:        # Roland patches share samples: count each sample once per bank
+        if shared:        # Roland/Emulator X presets share samples: count each once per bank
             new = shared[id(u)] - seen
             size = sum(shared["len"][i] for i in new)
             ns = len(new)
@@ -73,8 +73,20 @@ def _pack(disc: Disc, units: list[Unit], cap: int) -> list[list[Unit]]:
     return bins
 
 
-def _roland_sizes(disc: Disc, units: list[Unit]) -> dict:
-    """For Roland patches: each unit's sample ids, and every sample's size."""
+def _shared_sizes(disc: Disc, units: list[Unit]) -> dict:
+    """For Roland patches and Emulator X presets: each unit's sample ids, and
+    every sample's size."""
+    if units and units[0].kind == "exb":
+        from .exb import read_bank, sample_bytes
+        out: dict = {}
+        sizes: dict = {}
+        for u in units:
+            f, pr = u.ref
+            out[id(u)] = {(f, i) for i in pr["sids"]}
+            for i in pr["sids"]:
+                sizes[(f, i)] = sample_bytes(read_bank(f), i)
+        out["len"] = sizes
+        return out
     if not units or units[0].kind != "roland":
         return {}
     from .roland import patch_samples, read_disc
@@ -91,7 +103,7 @@ def emu_plan(disc: Disc, bank_mb: int) -> list[EmuBank]:
         if not disc.merge:
             banks += [EmuBank(disc, disc.short, emu_name(u.name), [u], group) for u in units]
             continue
-        if disc.merge == "auto" and not disc.is_akai and not disc.is_roland:
+        if disc.merge == "auto" and not disc.is_akai and not disc.is_roland and not disc.is_exb:
             # E-mu CDs: a large source bank is already a sensible unit; only
             # small ones (one-preset "sprint" banks and the like) are merged.
             big = [u for u in units if u.size >= AUTO_MERGE_BELOW]
@@ -121,7 +133,7 @@ def akai_plan(disc: Disc) -> list[AkaiFolder]:
     out = []
     for group, units in groups.items():
         base = (path_name(disc.name),) + ((path_name(group),) if len(groups) > 1 else ())
-        if disc.is_akai or disc.is_roland or disc.merge is True:
+        if disc.is_akai or disc.is_roland or disc.is_exb or disc.merge is True:
             out.append(AkaiFolder(disc, base, units, group))
         else:
             out += [AkaiFolder(disc, base + (path_name(u.name),), [u], group) for u in units]

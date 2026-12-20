@@ -83,7 +83,8 @@ def akai_images(img_dir: Path) -> dict[str, str]:
 # ── collect ─────────────────────────────────────────────────────────────────
 
 KIND = {"akai": "Akai S1000/S3000 CD", "e4b": "E-mu EOS CD", "eiii": "Emulator III CD",
-        "akp": "Akai S5000/S6000 CD", "roland": "Roland S-700 CD"}
+        "akp": "Akai S5000/S6000 CD", "roland": "Roland S-700 CD",
+        "exb": "Emulator X library"}
 
 
 def collect(out: Path, images: Path, discs: list[Disc]) -> list[DiscPage]:
@@ -283,7 +284,7 @@ def render(pages: list[DiscPage], source: str) -> str:
   <div class="head" style="background:{_rgb(p.color)}">
     <a class="back" href="#top" title="Back to all CDs">{_art("art", p)}</a>
     <div class="txt"><h1>{e(p.disc.name)}</h1>
-      <div class="meta">{e(p.kind)} · {p.n_units} {"volumes" if is_akai else "patches" if p.kind.startswith("Roland") else "banks"} ·
+      <div class="meta">{e(p.kind)} · {p.n_units} {"volumes" if is_akai else "patches" if p.kind.startswith("Roland") else "presets" if p.kind.startswith("Emulator X") else "banks"} ·
         {len(p.groups)} categories · {e(p.disc.iso)}</div>
       <div class="where"><div>E-mu disk › folder<b>{e(_where(p.emu_where))}</b></div>
         <div>Akai disk › folder<b>{e(_where(p.akai_where))}</b></div></div></div>

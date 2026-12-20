@@ -14,7 +14,8 @@ It reads:
 | Akai S1000/S3000 CD-ROMs | Akai Sound Library, Advance Orchestra, Housemaster | VinSamLib (disc) + mpc2emu (programs) |
 | E-mu EOS CDs (E4B banks on EMU3) | Producer Series | VinSamLib |
 | Emulator III CDs (EIII banks on EMU3) | Emulator Standards, E-mu Classics | VinSamLib (disc) + mpc2emu (banks) |
-| Roland S-750/760/770 CDs | Roland L-CDP series, Gigapack | mpc2emu (sample and partial records) + `isosamp/roland.py`: audio through the disc's sample directory and FAT, key splits from the patch, envelopes, filter, LFO, levels and tuning. **Being tested on hardware**, see `tests/hardware/ROLAND_TEST.md` |
+| Roland S-750/760/770 CDs | Roland L-CDP series, Gigapack | mpc2emu (sample and partial records) + `isosamp/roland.py`: audio through the disc's sample directory and FAT, key splits from the patch, envelopes, filter, LFO, levels and tuning. Tested on hardware: both samplers sound right. |
+| E-mu Emulator X banks (.exb + SamplePool, as folders or .zip) | Proteus 1, Vintage Keys, Virtuoso | `isosamp/exb.py`, from ConvertWithMoss's format notes: presets by category, velocity layers, stereo and 32-bit float samples, envelopes, filter with its envelope and key tracking, velocity, LFOs, through mpc2emu's E4 laws. **Being tested on hardware**, see `tests/hardware/EMX_TEST.md` |
 
 > This is an unofficial tool. No audio is included, so you need your own discs. Back up your media before using images on hardware.
 
@@ -59,6 +60,7 @@ The library folder can contain:
 
 Each source (the CD's original format) gets its own set of images and its own catalogue, so you can load the Akai CDs, E-mu CDs and Roland CDs as separate sets of disks.
 - The `[sources]` table in `discs.toml` maps library folders to sources: `AKAI/` to Akai, `EIII/` and `EIV/` to E-mu, and `Roland/` to Roland.
+- A source can sit beside the library: Emulator X banks are in `EmulatorX/` next to `ISO/`, so their `iso` paths start `../EmulatorX/`. An archive (`.zip`, or `.7z` with `py7zr` installed) is unpacked into `out/cache/` once; the library is only read.
 - A folder that the table does not list becomes a source of its own, named after the folder. A new format then needs only its own folder and a reader.
 
 `build` writes, for each source:
