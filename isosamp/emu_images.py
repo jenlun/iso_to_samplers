@@ -61,7 +61,9 @@ def _flush(n: int, batch: list[dict], img_dir: Path, max_mb: int) -> Path:
                 if e is None or v.read(e) != Path(b).read_bytes():
                     raise RuntimeError(f"{path.name}: {folder}/{Path(b).stem} did not read back intact")
     meta = {"image": path.name, "size_mb": size,
-            "discs": [d["disc"] for d in batch], "rows": [r for d in batch for r in d["rows"]]}
+            "discs": [d["disc"] for d in batch if not d.get("part") or d.get("final")],
+            "parts": [f'{d["disc"]} (part {d["part"]})' for d in batch if d.get("part")],
+            "rows": [r for d in batch for r in d["rows"]]}
     path.with_suffix(".json").write_text(json.dumps(meta, indent=1))
     for f in files:
         f.unlink()
@@ -83,6 +85,14 @@ def build(discs: list[Disc], work: Path, img_dir: Path, bank_mb: int, max_mb: in
             meta = json.loads(j.read_text())
             if (img_dir / meta["image"]).exists():
                 done.update({d: meta for d in meta["discs"]})
+        # a disc split over images that was interrupted before its last part
+        # is built again from the start, so its earlier parts go
+        for j in sorted(img_dir.glob(f"HD*_{LABEL}.json")):
+            meta = json.loads(j.read_text())
+            if meta.get("parts") and not meta["discs"] and not any(
+                    pt.rsplit(" (part", 1)[0] in done for pt in meta["parts"]):
+                (img_dir / meta["image"]).unlink(missing_ok=True)
+                j.unlink()
     else:
         for old in list(img_dir.glob(f"HD*_{LABEL}.hda")) + list(img_dir.glob(f"HD*_{LABEL}.json")):
             old.unlink()
@@ -105,6 +115,7 @@ def build(discs: list[Disc], work: Path, img_dir: Path, bank_mb: int, max_mb: in
             failed.append(d.name)
             continue
         taken: set[str] = set()
+        rec_mb, part = 0.0, 1
         for b in plan:
             stem, k = file_name(b.name), 2
             while f"{b.folder}/{stem}".upper() in taken:     # two source banks, one name
@@ -121,11 +132,27 @@ def build(discs: list[Disc], work: Path, img_dir: Path, bank_mb: int, max_mb: in
                 continue
             if log:
                 dest.with_suffix(".log").write_text("\n".join(log) + "\n")
+            bmb = math.ceil(dest.stat().st_size / 2**20 / clus) * clus
+            if rec["rows"] and used + rec_mb + bmb > max_mb * 0.95:
+                if batch:          # the discs before this one get their own image first
+                    _flush(n, batch, img_dir, max_mb)
+                    n, batch, used = n + 1, [], 0.0
+                if rec_mb + bmb > max_mb * 0.95:
+                    # this disc alone is larger than an image: what is written
+                    # so far becomes one, and the disc goes on in the next
+                    rec["part"] = part
+                    _flush(n, [rec], img_dir, max_mb)
+                    print(f"   {d.name} continues on the next image", flush=True)
+                    n, part, rec_mb = n + 1, part + 1, 0.0
+                    rec = {"disc": d.name, "folders": {}, "rows": [], "part": part}
             rec["rows"].append(row)
             rec["folders"].setdefault(b.folder, []).append(str(dest))
+            rec_mb += bmb
         files = [Path(f) for fo in rec["folders"].values() for f in fo]
         mb = sum(math.ceil(f.stat().st_size / 2**20 / clus) * clus for f in files)
         print(f"-- {d.name}: {len(files)} banks, {mb:.0f} MB ({time.time() - t:.0f}s)", flush=True)
+        if "part" in rec:
+            rec["final"] = True
         if batch and used + mb > max_mb * 0.95:
             _flush(n, batch, img_dir, max_mb)
             n, batch, used = n + 1, [], 0.0
