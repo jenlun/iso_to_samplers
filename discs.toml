@@ -1146,7 +1146,7 @@ short = "Orbit 8080"
 [[disc]]
 iso = "../EmulatorX/ZIPs/Orbit-3.zip"
 name = "Orbit-3"
-art = "art/emx-orbit.jpg"
+art = "art/emx-orbit-3.jpg"
 short = "Orbit-3"
 
 [[disc]]
@@ -1220,6 +1220,7 @@ short = "Proteus X Comp"
 [[disc]]
 iso = "../EmulatorX/ZIPs/SP-1200.zip"
 name = "SP-1200"
+art = "art/emx-sp-1200.jpg"
 short = "SP-1200"
 
 [[disc]]
