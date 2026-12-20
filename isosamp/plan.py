@@ -29,7 +29,12 @@ class EmuBank:
 
     @property
     def size(self) -> int:
-        return sum(u.size for u in self.units)
+        """Sample bytes, each shared sample counted once."""
+        shared = _shared_sizes(self.disc, self.units)
+        if not shared:
+            return sum(u.size for u in self.units)
+        ids = set().union(*(shared[id(u)] for u in self.units))
+        return sum(shared["len"][i] for i in ids)
 
 
 @dataclass
@@ -47,29 +52,45 @@ def emu_name(s: str) -> str:
 
 def _pack(disc: Disc, units: list[Unit], cap: int) -> list[list[Unit]]:
     """Keep the disc's order; start a new bank when the next unit would push
-    it over the size cap or E4B's preset or sample count."""
-    bins: list[list[Unit]] = [[]]
-    tot = [0, 0, 0]
+    it over the size cap or E4B's preset or sample count.
+
+    Roland patches and Emulator X presets share samples, so a bank's size is
+    its distinct samples. Each unit then goes to the first bank where its new
+    samples fit (first fit): presets on the same samples are seldom adjacent,
+    and one bank holds them all for the cost of one. A bank whose first unit
+    is already over the cap still takes units that add no samples."""
     shared = _shared_sizes(disc, units)
-    seen: set[int] = set()
+    if not shared:
+        bins: list[list[Unit]] = [[]]
+        tot = [0, 0, 0]
+        for u in units:
+            np_, ns = disc.count(u)
+            if bins[-1] and (tot[0] + u.size > cap or tot[1] + np_ > MAX_PRESETS
+                             or tot[2] + ns > MAX_SAMPLES):
+                bins.append([])
+                tot = [0, 0, 0]
+            bins[-1].append(u)
+            tot = [tot[0] + u.size, tot[1] + np_, tot[2] + ns]
+        return bins
+    size_of = shared["len"]
+    bins, seen, tots = [], [], []      # per bank: units, sample ids, [bytes, presets]
     for u in units:
-        np_, ns = disc.count(u)
-        size = u.size
-        if shared:        # Roland/Emulator X presets share samples: count each once per bank
-            new = shared[id(u)] - seen
-            size = sum(shared["len"][i] for i in new)
-            ns = len(new)
-        if bins[-1] and (tot[0] + size > cap or tot[1] + np_ > MAX_PRESETS
-                         or tot[2] + ns > MAX_SAMPLES):
-            bins.append([])
-            tot = [0, 0, 0]
-            seen = set()
-            if shared:
-                size, ns = u.size, u.n_samples
-        bins[-1].append(u)
-        if shared:
-            seen |= shared[id(u)]
-        tot = [tot[0] + size, tot[1] + np_, tot[2] + ns]
+        np_ = disc.count(u)[0]
+        ids = shared[id(u)]
+        for b, sn, t in zip(bins, seen, tots):
+            new = ids - sn
+            add = sum(size_of[i] for i in new)
+            if ((not new or t[0] + add <= cap) and t[1] + np_ <= MAX_PRESETS
+                    and len(sn) + len(new) <= MAX_SAMPLES):
+                b.append(u)
+                sn |= new
+                t[0] += add
+                t[1] += np_
+                break
+        else:
+            bins.append([u])
+            seen.append(set(ids))
+            tots.append([sum(size_of[i] for i in ids), np_])
     return bins
 
 
@@ -77,14 +98,17 @@ def _shared_sizes(disc: Disc, units: list[Unit]) -> dict:
     """For Roland patches and Emulator X presets: each unit's sample ids, and
     every sample's size."""
     if units and units[0].kind == "exb":
-        from .exb import read_bank, sample_bytes
+        from .exb import LIMIT, fit, read_bank, sample_bytes
         out: dict = {}
         sizes: dict = {}
-        for u in units:
+        for u in units:       # as trimmed to fit the E6400 (exb.fit)
             path, rel, pr = u.ref
-            out[id(u)] = {(rel, i) for i in pr["sids"]}
-            for i in pr["sids"]:
-                sizes[(rel, i)] = sample_bytes(read_bank(path, rel), i)
+            b = read_bank(path, rel)
+            f = fit(b, pr, LIMIT["emu"])
+            ids = set() if f["skip"] else {(rel, i, f["div"], f["mono"]) for i in f["sids"]}
+            out[id(u)] = ids
+            for k in ids:
+                sizes[k] = sample_bytes(b, k[1]) // k[2] // (b["channels"].get(k[1], 1) if k[3] else 1)
         out["len"] = sizes
         return out
     if not units or units[0].kind != "roland":

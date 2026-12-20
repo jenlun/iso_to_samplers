@@ -189,5 +189,6 @@ def write_folder(f: AkaiFolder, out_root: Path, sample_names: Names, gen: int,
             rows.append({"disc": f.disc.name, "group": f.group,
                          "folder": "/".join(f.path), "program": name, "keygroups": len(part),
                          "zones": sum(len(k.zones) for k in part),
-                         "source": getattr(p, "source", "")})
+                         "source": getattr(p, "source", ""),
+                         "trimmed": getattr(p, "trimmed", False)})
     return rows

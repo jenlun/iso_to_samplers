@@ -15,7 +15,7 @@ It reads:
 | E-mu EOS CDs (E4B banks on EMU3) | Producer Series | VinSamLib |
 | Emulator III CDs (EIII banks on EMU3) | Emulator Standards, E-mu Classics | VinSamLib (disc) + mpc2emu (banks) |
 | Roland S-750/760/770 CDs | Roland L-CDP series, Gigapack | mpc2emu (sample and partial records) + `isosamp/roland.py`: audio through the disc's sample directory and FAT, key splits from the patch, envelopes, filter, LFO, levels and tuning. Tested on hardware: both samplers sound right. |
-| E-mu Emulator X banks (.exb + SamplePool, as folders, .zip or .7z) | Proteus 2000, Vintage Keys, Virtuoso | `isosamp/exb.py`, read in place from archives. The E6400 gets native EOS voices (`isosamp/exb_e4.py`: 6-stage envelopes, filter types, cords, fades), the S6000 the model conversion. See `docs/EMULATORX.md`. **Being tested on hardware**, see `tests/hardware/EMX_TEST.md` |
+| E-mu Emulator X banks (.exb + SamplePool, as folders, .zip or .7z) | Proteus 2000, Vintage Keys, Virtuoso | `isosamp/exb.py`, read in place from archives. The E6400 gets native EOS voices (`isosamp/exb_e4.py`: 6-stage envelopes, filter types, cords, fades), the S6000 the model conversion. Presets larger than the sampler's RAM (3%) are trimmed to fit: fewer velocity layers, then mono, then a lower sample rate. See `docs/EMULATORX.md`. **Being tested on hardware**, see `tests/hardware/EMX_TEST.md` |
 
 > This is an unofficial tool. No audio is included, so you need your own discs. Back up your media before using images on hardware.
 
@@ -81,7 +81,7 @@ On the ZuluSCSI card, rename an image to `HD<ID>_512.hda`.
 ### Images are built in batches
 
 The whole library does not fit on one disk twice over, so `build` works through it one batch at a time, for both samplers:
-1. Banks (E-mu, one disc at a time) or folders (Akai, one category at a time) are written to `out/work/`.
+1. Banks (E-mu, one disc at a time) or folders (Akai, one category at a time) are written to a `.work` folder beside the images, so the work files land on the same disk as the images, not the one holding the code.
 2. Once the next one would overflow the current image (E-mu: `--emu-disk-mb`, default 4096; Akai: 2 GB, the FAT16 limit), the batch becomes `HDn_ISO.hda` in the image folder. An Akai CD can therefore span two disks; the catalogue says which disk each category is on.
 3. Every file is read back from the image and compared byte for byte (Akai images also go through `fsck_msdos`), and only then are the work files deleted.
 4. `HDn_ISO.json` beside the image records what it holds. `--resume` uses these files to skip finished discs after an interruption, and `sheet` builds the catalogue from them.

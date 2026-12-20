@@ -61,7 +61,7 @@ def build_emu(a, discs) -> None:
     from .emu_images import build
     if a.emu_fat:
         print("[note] --emu-fat needs every bank at once; it is not built in batch mode")
-    rows = build(discs, a.out / "work" / "emu", a.images / "emu", a.bank_mb, a.emu_disk_mb,
+    rows = build(discs, a.images / ".work" / "emu", a.images / "emu", a.bank_mb, a.emu_disk_mb,
                  a.resume)
     _manifest(a.out, "emu", rows)
     _csv(a.out / "emu_report.csv", [{k: v for k, v in r.items() if k != "presets_list"}
@@ -71,7 +71,7 @@ def build_emu(a, discs) -> None:
 def build_akai(a, discs) -> None:
     if not a.no_images:
         from .akai_images import build
-        rows = build(discs, a.out / "work" / "akai", a.images / "akai", a.gen, a.resume)
+        rows = build(discs, a.images / ".work" / "akai", a.images / "akai", a.gen, a.resume)
         _manifest(a.out, "akai", rows)
         _csv(a.out / "akai_report.csv", rows)
         return
@@ -168,9 +168,10 @@ def main(argv=None) -> None:
                     help=f"folder holding the discs (default {DEFAULT_LIBRARY})")
     ap.add_argument("--config", type=Path, default=ROOT / "discs.toml")
     ap.add_argument("--out", type=Path, default=ROOT / "out",
-                    help="reports, manifest and work files")
+                    help="reports and manifest")
     ap.add_argument("--images", type=Path, default=None,
-                    help="where the disk images go, one folder per source "
+                    help="where the disk images go, one folder per source, with the "
+                         "build's work files in .work beside them "
                          "(default <out>/images)")
     ap.add_argument("--disc", action="append", help="only discs whose name contains this")
     ap.add_argument("--source", action="append",

@@ -38,6 +38,10 @@ class Store:
     def read(self, name: str) -> bytes:
         raise NotImplementedError
 
+    def head(self, name: str, n: int) -> bytes:
+        """The first n bytes of a file; cheaper than read() where the format allows."""
+        return self.read(name)[:n]
+
 
 class DirStore(Store):
     def __init__(self, root: Path):
@@ -49,6 +53,10 @@ class DirStore(Store):
     def read(self, name: str) -> bytes:
         return (self.root / self.find(name)).read_bytes()
 
+    def head(self, name: str, n: int) -> bytes:
+        with (self.root / self.find(name)).open("rb") as f:
+            return f.read(n)
+
 
 class ZipStore(Store):
     def __init__(self, path: Path):
@@ -59,6 +67,10 @@ class ZipStore(Store):
 
     def read(self, name: str) -> bytes:
         return self.zf.read(self.find(name))
+
+    def head(self, name: str, n: int) -> bytes:
+        with self.zf.open(self.find(name)) as f:
+            return f.read(n)
 
 
 class SevenZStore(Store):

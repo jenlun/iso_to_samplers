@@ -57,4 +57,6 @@ def write_bank(b: EmuBank, dest: Path, log: list[str]) -> dict:
     return {"disc": b.disc.name, "group": b.group, "folder": b.folder, "bank": b.name,
             "file": dest.stem,
             "how": how, "presets": n_presets, "samples": n_samples, "presets_list": presets, "mb": round(dest.stat().st_size / 2**20, 1),
-            "sources": " | ".join(u.key for u in b.units)}
+            "sources": " | ".join(u.key for u in b.units),
+            "trimmed": [] if kinds == {"e4b"} else
+            [getattr(p, "source", "") for p in bank.presets if getattr(p, "trimmed", False)]}

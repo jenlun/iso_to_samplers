@@ -25,6 +25,7 @@ class Source:
     key: str                                   # volume or bank on the CD
     emu: list[tuple[int, int, int]] = field(default_factory=list)   # (bank slot, first, last preset)
     programs: list[str] = field(default_factory=list)               # Akai program names
+    trimmed: set[str] = field(default_factory=set)                  # samplers it was trimmed for
 
 
 @dataclass
@@ -125,6 +126,9 @@ def collect(out: Path, images: Path, discs: list[Disc]) -> list[DiscPage]:
             for src, idx in runs.items():
                 if src in g.sources:
                     g.sources[src].emu.append((slot, min(idx), max(idx)))
+            for src in r.get("trimmed", []):
+                if src in g.sources:
+                    g.sources[src].trimmed.add("E6400")
         for r in akai_rows[d.name]:
             g = pg.groups.setdefault(r["group"], Group(r["group"]))
             g.akai_programs += 1
@@ -133,6 +137,8 @@ def collect(out: Path, images: Path, discs: list[Disc]) -> list[DiscPage]:
             pg.akai_where.add((r.get("image") or akai_img.get(top, "?"), top))
             if r["source"] in g.sources:
                 g.sources[r["source"]].programs.append(r["program"])
+                if r.get("trimmed"):
+                    g.sources[r["source"]].trimmed.add("S6000")
         # E-mu-only discs without Akai rows still list their preset names
         if not akai_rows[d.name]:
             for r in emu_rows[d.name]:
@@ -274,6 +280,9 @@ def render(pages: list[DiscPage], source: str) -> str:
             rows = []
             for s in g.sources.values():
                 progs = " <i>·</i> ".join(e(n) for n in s.programs) or "—"
+                if s.trimmed:
+                    progs += f' <i>(fewer velocity layers, mono or a lower rate on the {" and ".join(sorted(s.trimmed))}, to fit its RAM)</i>'
+
                 rows.append(f'<tr><td class="src">{_src_cell(s.key, is_akai)}</td>'
                             f'<td class="emu mono">{_emu_cell(s.emu)}</td>'
                             f'<td class="progs">{progs}</td></tr>')

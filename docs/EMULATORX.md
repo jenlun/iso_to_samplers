@@ -94,6 +94,29 @@ The Emulator X added 33 12th-order filters (the Proteus 2000 family's), and EOS 
 3. **The 12th-order filter substitutes**, by ear.
 4. **Chorus width sign:** byte = −width × 1.28.
 
+## Presets larger than the sampler's RAM
+
+The Emulator X streams samples from disk. The samplers load a whole preset into RAM, so anything larger than the RAM can't play at all. The limits used are 120 MB per preset on the E6400 (128 MB fitted) and 240 MB per program on the S6000 (256 MB). Sizes are those of the 16-bit samples the sampler gets: a 32-bit float sample counts half its file size.
+
+About 3% of the library is larger (714 of 21,956 presets): mostly Modern Symphonic Orchestra, Vintage X Pro and the multi-gigabyte pianos. Each is trimmed in this order, stopping as soon as it fits (`exb.fit`):
+
+1. **Fewer velocity layers.** Zones on the same keys form a stack. Every stack keeps the loudest layer and an even spread below it, one layer fewer per round. A dropped layer's velocities go to the nearest kept layer, split halfway between their centres.
+2. **Mono**, if one layer per stack is still too large. A stereo sample becomes the average of its sides, which keeps the full frequency range.
+3. **Half the sample rate**, at most twice, with a windowed-sinc low-pass. Only Platinum 88 and Studio Grand get here: they are 1.4–7 GB per preset.
+4. **Left out**, if even that doesn't fit. Nothing in the library comes to this.
+
+| Product | E6400 | S6000 |
+|---|---|---|
+| Modern Symphonic Orchestra | 340 fewer layers, 16 also mono | 22 fewer layers |
+| Vintage X Pro | 67 fewer layers, 44 mono, 6 half rate | 19 fewer layers, 3 mono |
+| Platinum 88 | 16 fewer layers, 3 mono, 18 half rate, 16 quarter rate | 7 fewer layers, 18 mono, 16 half rate |
+| Studio Grand | 2 mono, 24 half rate | 2 fewer layers, 24 mono |
+| Beat Shop One/Two, EW PS18, Schimmel Grand | 19 fewer layers | — |
+
+Each trimmed preset has a line in the bank's log, and the catalogue marks it.
+
+**Banks.** Presets that share samples go into one bank wherever they fit, not only when they are adjacent, so a shared sample is stored once per bank. Modern Symphonic Orchestra went from 976 banks (127 GB) to 323 (32 GB). Its 10 GB of samples still take three times that, because an E4 bank carries its own samples and MSO's presets draw on pools of 150–450 MB.
+
 ## S6000
 
 The model conversion carries:
