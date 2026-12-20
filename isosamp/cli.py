@@ -108,9 +108,13 @@ def by_source(a, discs=None):
     <images>/<source> CDs/{emu,akai}, out/<source> CDs/ for the manifest,
     reports and work files."""
     discs = load_discs(a.config, a.library, a.disc) if discs is None else discs
-    for src in dict.fromkeys(d.source for d in discs):
-        if a.source and not any(s.casefold() in src.casefold() for s in a.source):
-            continue
+    sources = list(dict.fromkeys(d.source for d in discs))
+    if a.source:
+        # an exact source or set name ("Akai", "Akai CDs") wins over a part of one
+        want = {s.casefold() for s in a.source}
+        exact = [s for s in sources if want & {s.casefold(), set_name(s).casefold()}]
+        sources = exact or [s for s in sources if any(w in s.casefold() for w in want)]
+    for src in sources:
         sa = argparse.Namespace(**vars(a))
         sa.out = a.out / set_name(src)
         sa.images = a.images / set_name(src)
