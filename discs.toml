@@ -1034,3 +1034,274 @@ iso = "Roland/Sound & Vision - Gigapack I CD 2 (Roland).iso"
 name = "Gigapack 2"
 art = "art/gigapack.jpg"
 short = "Gigapack 2"
+
+# ---- Emulator X products (added 2026-12-20), read from the archives in
+# EmulatorX/ZIPs. X2 Production Set skips its copies of Beat Shop One and
+# Studio Grand; the two Old World Instruments archives are different editions.
+# `scan` lists two unpacked folders whose archive has another name: Synth Kit.exb
+# (= ZIPs/Halion Synth Kit.exb.7z) and Techno Synth Construction Yard (= "Techo").
+
+[[disc]]
+iso = "../EmulatorX/ZIPs/AstroTones.zip"
+name = "AstroTones"
+short = "AstroTones"
+
+[[disc]]
+iso = "../EmulatorX/ZIPs/Beat Garden.zip"
+name = "Beat Garden"
+art = "art/emx-beat-garden.jpg"
+short = "Beat Garden"
+
+[[disc]]
+iso = "../EmulatorX/ZIPs/Beat Shop One.zip"
+name = "Beat Shop One"
+art = "art/emx-beat-shop-one.jpg"
+short = "Beat Shop One"
+
+[[disc]]
+iso = "../EmulatorX/ZIPs/Beat Shop Two.zip"
+name = "Beat Shop Two"
+art = "art/emx-beat-shop-two.jpg"
+short = "Beat Shop Two"
+
+[[disc]]
+iso = "../EmulatorX/ZIPs/DSF Classic Synthesizers for E-MU X.exb.7z"
+name = "DSF Classic Synthesizers"
+short = "DSF Classic Syn"
+
+[[disc]]
+iso = "../EmulatorX/E-MU Classic Series Volume 1 - Emulator Standards.exb.7z"
+name = "E-mu Classic Series 1 Emulator Standards"
+art = "art/emulator-standards.jpg"
+short = "Classic Series 1"
+
+[[disc]]
+iso = "../EmulatorX/ZIPs/E-MU Classic Series Vol 13 Dance 2000.exb.7z"
+name = "E-mu Classic Series 13 Dance 2000"
+art = "art/emu-dance-2000.jpg"
+short = "Classic Series13"
+
+[[disc]]
+iso = "../EmulatorX/ZIPs/E-MU Emax.zip"
+name = "E-mu Emax Library"
+art = "art/emx-emax.jpg"
+short = "Emax Library"
+
+[[disc]]
+iso = "../EmulatorX/E-mu General MIDI.exb.7z"
+name = "E-mu General MIDI"
+short = "E-mu GM"
+
+[[disc]]
+iso = "../EmulatorX/ZIPs/Emulator II - Factory Library.exb.7z"
+name = "Emulator II Factory Library"
+art = "art/emx-emulator-ii.jpg"
+short = "Emulator II Lib"
+
+[[disc]]
+iso = "../EmulatorX/EW PS18 Steinberg Grand Piano.exb.7z"
+name = "EW PS18 Steinberg Grand Piano"
+short = "PS18 Steinberg"
+
+[[disc]]
+iso = "../EmulatorX/Giga Schimme Grand lV5.0.exb.7z"
+name = "Schimmel Grand"
+short = "Schimmel Grand"
+
+[[disc]]
+iso = "../EmulatorX/ZIPs/Hip Hop Producer.exb.7z"
+name = "Hip Hop Producer"
+short = "Hip Hop Producer"
+
+[[disc]]
+iso = "../EmulatorX/ZIPs/Mo'Phatt.zip"
+name = "Mo'Phatt"
+art = "art/emx-mo-phatt.jpg"
+short = "Mo'Phatt"
+
+[[disc]]
+iso = "../EmulatorX/Modern Symphonic Orchestra.zip"
+name = "Modern Symphonic Orchestra"
+art = "art/emx-mso.jpg"
+short = "MSO"
+
+[[disc]]
+iso = "../EmulatorX/Old World Instruments.exb.7z"
+name = "Old World Instruments X"
+art = "art/emx-old-world.jpg"
+short = "Old World X"
+
+[[disc]]
+iso = "../EmulatorX/Old World Instruments.zip"
+name = "Old World Instruments X (45 banks)"
+art = "art/emx-old-world.jpg"
+short = "Old World X 45"
+
+[[disc]]
+iso = "../EmulatorX/ZIPs/Orbit 8080.zip"
+name = "Orbit 8080"
+art = "art/emx-orbit.jpg"
+short = "Orbit 8080"
+
+[[disc]]
+iso = "../EmulatorX/ZIPs/Orbit-3.zip"
+name = "Orbit-3"
+art = "art/emx-orbit.jpg"
+short = "Orbit-3"
+
+[[disc]]
+iso = "../EmulatorX/ZIPs/PROcussion.zip"
+name = "PROcussion"
+art = "art/emx-procussion.jpg"
+short = "PROcussion"
+
+[[disc]]
+iso = "../EmulatorX/ZIPs/PX-7.zip"
+name = "PX-7"
+short = "PX-7"
+
+[[disc]]
+iso = "../EmulatorX/ZIPs/Planet Earth.zip"
+name = "Planet Earth"
+art = "art/emx-planet-earth.jpg"
+short = "Planet Earth"
+
+[[disc]]
+iso = "../EmulatorX/ZIPs/Planet Phatt.zip"
+name = "Planet Phatt"
+short = "Planet Phatt"
+
+[[disc]]
+iso = "../EmulatorX/Platinum 88.zip"
+name = "Platinum 88"
+art = "art/emx-platinum-88.jpg"
+short = "Platinum 88"
+
+[[disc]]
+iso = "../EmulatorX/ZIPs/Production Set.zip"
+name = "Production Set X"
+short = "Production Set X"
+
+[[disc]]
+iso = "../EmulatorX/ZIPs/Protean Drums.zip"
+name = "Protean Drums"
+art = "art/emx-protean-drums.jpg"
+short = "Protean Drums"
+
+[[disc]]
+iso = "../EmulatorX/ZIPs/Proteus 1.zip"
+name = "Proteus 1"
+art = "art/emx-proteus-1.jpg"
+short = "Proteus 1"
+
+[[disc]]
+iso = "../EmulatorX/ZIPs/Proteus 2.zip"
+name = "Proteus 2"
+art = "art/emx-proteus-2.jpg"
+short = "Proteus 2"
+
+[[disc]]
+iso = "../EmulatorX/ZIPs/Proteus 3.zip"
+name = "Proteus 3"
+art = "art/emx-proteus-3.jpg"
+short = "Proteus 3"
+
+[[disc]]
+iso = "../EmulatorX/ZIPs/Proteus 2000.exb.7z"
+name = "Proteus 2000"
+art = "art/emx-proteus-2000.jpg"
+short = "Proteus 2000"
+
+[[disc]]
+iso = "../EmulatorX/Proteus X Composer v2.0.1.zip"
+name = "Proteus X Composer"
+short = "Proteus X Comp"
+
+[[disc]]
+iso = "../EmulatorX/ZIPs/SP-1200.zip"
+name = "SP-1200"
+short = "SP-1200"
+
+[[disc]]
+iso = "../EmulatorX/ZIPs/Saint Thomas Strings.exb.7z"
+name = "Saint Thomas Strings"
+short = "St Thomas Str"
+
+[[disc]]
+iso = "../EmulatorX/Studio Grand.exb.7z"
+name = "Studio Grand"
+short = "Studio Grand"
+
+[[disc]]
+iso = "../EmulatorX/ZIPs/Halion Synth Kit.exb.7z"
+name = "Halion Synth Kit"
+short = "Halion SynthKit"
+
+[[disc]]
+iso = "../EmulatorX/ZIPs/Synth Mania.zip"
+name = "Synth Mania"
+short = "Synth Mania"
+
+[[disc]]
+iso = "../EmulatorX/ZIPs/Techo Synth Construction Yard.zip"
+name = "Techno Synth Construction Yard"
+art = "art/emx-techno-synth-cy.jpg"
+short = "Techno Synth CY"
+
+[[disc]]
+iso = "../EmulatorX/Ultimate String Collection.exb.7z"
+name = "Ultimate String Collection"
+art = "art/emx-ultimate-strings.jpg"
+short = "Ultimate Strings"
+
+[[disc]]
+iso = "../EmulatorX/ZIPs/Vintage Keys.zip"
+name = "Vintage Keys"
+art = "art/emx-vintage-keys.jpg"
+short = "Vintage Keys"
+
+[[disc]]
+iso = "../EmulatorX/ZIPs/Vintage Pro.zip"
+name = "Vintage Pro"
+art = "art/emx-vintage-pro.jpg"
+short = "Vintage Pro"
+
+[[disc]]
+iso = "../EmulatorX/Vintage X Pro.zip"
+name = "Vintage X Pro"
+art = "art/emx-vintage-x-pro.jpg"
+short = "Vintage X Pro"
+
+[[disc]]
+iso = "../EmulatorX/ZIPs/Virtuoso.zip"
+name = "Virtuoso"
+art = "art/emx-virtuoso.jpg"
+short = "Virtuoso"
+
+[[disc]]
+iso = "../EmulatorX/ZIPs/Virtuoso 2000.zip"
+name = "Virtuoso 2000"
+art = "art/emx-virtuoso-2000.jpg"
+short = "Virtuoso 2000"
+
+[[disc]]
+iso = "../EmulatorX/Wizoo Electric Pianos.exb.7z"
+name = "Wizoo Electric Pianos"
+short = "Wizoo EPs"
+
+[[disc]]
+iso = "../EmulatorX/ZIPs/X2 Production Set.zip"
+name = "X2 Production Set"
+short = "X2 Production"
+skip = "/(Beat Shop One|Studio Grand)/"   # their own entries have them
+
+[[disc]]
+iso = "../EmulatorX/ZIPs/Xtreme Lead-1.zip"
+name = "Xtreme Lead-1"
+art = "art/emx-xtreme-lead.jpg"
+short = "Xtreme Lead-1"
+
+[[disc]]
+iso = "../EmulatorX/ZIPs/ZERO-G.exb.7z"
+name = "ZERO-G"
+short = "ZERO-G"

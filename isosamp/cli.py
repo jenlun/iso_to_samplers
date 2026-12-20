@@ -109,6 +109,8 @@ def by_source(a, discs=None):
     reports and work files."""
     discs = load_discs(a.config, a.library, a.disc) if discs is None else discs
     for src in dict.fromkeys(d.source for d in discs):
+        if a.source and not any(s.casefold() in src.casefold() for s in a.source):
+            continue
         sa = argparse.Namespace(**vars(a))
         sa.out = a.out / f"{src} CDs"
         sa.images = a.images / f"{src} CDs"
@@ -171,6 +173,8 @@ def main(argv=None) -> None:
                     help="where the disk images go, one folder per source "
                          "(default <out>/images)")
     ap.add_argument("--disc", action="append", help="only discs whose name contains this")
+    ap.add_argument("--source", action="append",
+                    help="only this source's set, e.g. --source 'Emulator X'")
     ap.add_argument("--bank-mb", type=int, default=96,
                     help="largest E-mu bank built by merging (MiB of samples)")
     sub = ap.add_subparsers(dest="cmd", required=True)

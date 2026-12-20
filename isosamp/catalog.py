@@ -124,6 +124,8 @@ class Disc:
         folders = bank_folders(files)
         units = []
         for f in files:
+            if self.skip and self.skip.search("/" + f):
+                continue                  # skip may also name a bank's path in the product
             b = read_bank(str(self.path), f)
             groups = preset_groups(b, several=len(files) > 1, folder=folders[f])
             for pr, g in zip(b["presets"], groups):
@@ -286,4 +288,8 @@ def unconfigured(config: Path, library: Path) -> list[Path]:
     for folder in cfg.get("sources", {}):
         if not (library / folder).exists():
             items += outside_items(library, folder)
-    return [p for p in items if p.resolve() not in known]
+    # An unpacked copy of a configured archive is not a disc of its own
+    # ("Proteus 1" beside "ZIPs/Proteus 1.zip").
+    stem = lambda p: re.sub(r"(\.(zip|7z|exb))+$", "", p.name, flags=re.I).casefold()
+    copies = {stem(k) for k in known if k.suffix.lower() in (".zip", ".7z")}
+    return [p for p in items if p.resolve() not in known and stem(p) not in copies]
