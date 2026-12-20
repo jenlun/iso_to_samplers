@@ -233,7 +233,7 @@ def render(pages: list[DiscPage], source: str) -> str:
   <h1>{e(set_name(source))} on hardware</h1>
   <div class="sub">{e(set_name(source))} reorganised for the E-mu E6400 Ultra and the Akai S6000 ·
     generated {date.today():%Y-%m-%d}</div>
-  <div class="stats"><div><b>{len(pages)}</b>{"collections" if "flopp" in source.casefold() else "CDs"}</div><div><b>{n_banks}</b>E-mu banks</div>
+  <div class="stats"><div><b>{len(pages)}</b>{"collections" if source.casefold().endswith(("floppies", "disks")) else "CDs"}</div><div><b>{n_banks}</b>E-mu banks</div>
     <div><b>{n_prog:,}</b>Akai programs</div><div><b>{mb / 1024:.1f} GB</b>of samples</div></div>
   <div class="grid">{tiles}</div>
 </section>

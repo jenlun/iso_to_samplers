@@ -23,6 +23,7 @@ import numpy as np
 BLOCK = 1024
 SIZES = (800 * BLOCK, 1600 * BLOCK)
 EXTS = (".img", ".ima", ".akai", ".hfe", ".td0")
+EII_EXTS = (".eii",)        # Emulator II banks: isosamp/eii.py
 
 # Akai S1000/S3000 character set (akaiutil: akai2ascii)
 _AKAI_CHARS = "0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ#+-."

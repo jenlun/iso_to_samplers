@@ -1,4 +1,5 @@
-"""A collection of Akai floppies (a folder or .zip of disk images) as one disc.
+"""A collection of Akai floppies or Emulator II banks (a folder or .zip of
+disk images) as one disc.
 
 Each floppy is a unit. A disk with programs gives those; a disk without
 any gives programs made from its samples (s900.auto_presets), unless it is
@@ -15,7 +16,7 @@ import re
 from functools import lru_cache
 from pathlib import Path
 
-from .floppy import EXTS, family, files, raw_image
+from .floppy import EII_EXTS, EXTS, family, files, raw_image
 from .store import open_store
 
 PROGRAM = {ord("P"), 0x70, 0xF0}
@@ -28,12 +29,13 @@ def _natural(s: str) -> list:
 
 def is_collection(path: Path) -> bool:
     """A folder or .zip whose files are floppy images."""
+    exts = EXTS + EII_EXTS
     if path.is_file() and path.suffix.lower() == ".zip":
-        return any(n.lower().endswith(EXTS) for n in open_store(str(path)).names)
+        return any(n.lower().endswith(exts) for n in open_store(str(path)).names)
     if path.is_dir():
         if any(p.suffix.lower() in (".akp", ".exb") for p in path.rglob("*")):
             return False
-        return any(p.suffix.lower() in EXTS for p in path.rglob("*"))
+        return any(p.suffix.lower() in exts for p in path.rglob("*"))
     return False
 
 
@@ -59,7 +61,12 @@ def index(path: str, loose: bool = False) -> tuple[dict, ...]:
     st = open_store(path)
     out = []
     for n in sorted(st.names, key=_natural):
-        if not n.lower().endswith(EXTS) or (loose and "/" in n):
+        if loose and "/" in n:
+            continue
+        if n.lower().endswith(EII_EXTS):
+            out.append(_eii_entry(st, n))
+            continue
+        if not n.lower().endswith(EXTS):
             continue
         try:
             img = raw_image(n, st.read(n))
@@ -79,6 +86,23 @@ def index(path: str, loose: bool = False) -> tuple[dict, ...]:
                     "size": sum(_bytes16(f, fam) for f in smp),
                     "folder": folder, "set": (folder, set_stem(n).casefold())})
     return tuple(out)
+
+
+def _eii_entry(st, n: str) -> dict:
+    from .eii import read_bank, sample_bytes
+    data = st.read(n)
+    try:
+        bank = read_bank(data)
+    except (IndexError, ValueError) as ex:
+        return {"name": n, "error": f"unreadable Emulator II bank: {ex}"}
+    playable = [pr for pr in bank["presets"] if any(s for _lo, _hi, s in pr["runs"])]
+    used = {v for pr in playable for _lo, _hi, s in pr["runs"] for v, _r in s}
+    folder = n.rsplit("/", 1)[0] if "/" in n else ""
+    if not playable:
+        return {"name": n, "error": "no preset with a sample"}
+    return {"name": n, "family": "eii", "md5": hashlib.md5(data).hexdigest(),
+            "programs": len(playable), "samples": len(used), "snames": [],
+            "size": sample_bytes(data), "folder": folder, "set": (folder, n.casefold())}
 
 
 @lru_cache(maxsize=8)
@@ -122,7 +146,10 @@ def units(disc) -> list:
         if not d["programs"] and d["set"] in with_programs:
             continue                    # lends its samples to the set's programs
         stem = d["name"].rsplit("/", 1)[-1].rsplit(".", 1)[0]
-        if d["folder"]:
+        if d["family"] == "eii":
+            from .eii import category
+            group = category(stem, path) or disc.name
+        elif d["folder"]:
             group = d["folder"].split("/")[0]
         elif per_set[d["set"]] >= 2:
             group = set_stem(d["name"])
@@ -162,6 +189,10 @@ def add_disk(ref: tuple[str, str, bool], bank, log: list[str], source: str) -> i
     from .s900 import Loader, auto_presets, program_preset, read_program, s1000_sample, s900_sample
     path, name, loose = ref
     disk = next(d for d in index(path, loose) if d["name"] == name)
+    if disk["family"] == "eii":
+        from .eii import add_bank
+        stem = name.rsplit("/", 1)[-1].rsplit(".", 1)[0]
+        return add_bank(open_store(path).read(name), stem, bank, log, source)
     fs = disk_files(path, name)
     pool = _SetPool(path, loose, disk, list(fs))
     taken = {s.name for s in bank.samples}

@@ -34,6 +34,8 @@ EmulatorX = "Emulator X"
 # Akai floppy images (S900/S950, S1000/S3000) beside it: each [[disc]] is a
 # collection, a folder or .zip of disk images, read in place.
 "Akai sound disks" = "Akai Floppies"
+# Emulator II banks (.eii), one folder per category; isosamp/eii.py
+"EII sound disks" = "Emulator II Disks"
 #
 # Run `isosamp scan` after editing to see the result.
 
@@ -1561,3 +1563,110 @@ iso = "../Akai sound disks/Other"
 name = "Other Akai Disks"
 art = "art/fl-other-akai-disks.jpg"
 short = "Other Disks"
+
+# ---- Emulator II banks ------------------------------------------------------
+# The HxC copy (EII_HXC_Backup) holds the same banks; it is read only for its
+# finer categories, which group the banks within each folder. 'Non Synth Keys'
+# is a copy of 'Keys Non-Synths' and is left out.
+
+[[disc]]
+iso = "../EII sound disks/EII Archive EII Files/Animals and Nature EII Files"
+name = "Emulator II Animals and Nature"
+art = "art/eii-emulator-ii-animals-and-nature.jpg"
+short = "EII Animals and"
+
+[[disc]]
+iso = "../EII sound disks/EII Archive EII Files/Bass EII Files"
+name = "Emulator II Bass"
+art = "art/eii-emulator-ii-bass.jpg"
+short = "EII Bass"
+
+[[disc]]
+iso = "../EII sound disks/EII Archive EII Files/Bell and Chime EII Files"
+name = "Emulator II Bell and Chime"
+art = "art/eii-emulator-ii-bell-and-chime.jpg"
+short = "EII Bell and Chi"
+
+[[disc]]
+iso = "../EII sound disks/EII Archive EII Files/Brass EII Files"
+name = "Emulator II Brass"
+art = "art/eii-emulator-ii-brass.jpg"
+short = "EII Brass"
+
+[[disc]]
+iso = "../EII sound disks/EII Archive EII Files/Drums EII Files"
+name = "Emulator II Drums"
+art = "art/eii-emulator-ii-drums.jpg"
+short = "EII Drums"
+
+[[disc]]
+iso = "../EII sound disks/EII Archive EII Files/Flutes EII Files"
+name = "Emulator II Flutes"
+art = "art/eii-emulator-ii-flutes.jpg"
+short = "EII Flutes"
+
+[[disc]]
+iso = "../EII sound disks/EII Archive EII Files/Glass EII Files"
+name = "Emulator II Glass"
+art = "art/eii-emulator-ii-glass.jpg"
+short = "EII Glass"
+
+[[disc]]
+iso = "../EII sound disks/EII Archive EII Files/Keys Non-Synths EII Files"
+name = "Emulator II Keys Non-Synths"
+art = "art/eii-emulator-ii-keys-non-synths.jpg"
+short = "EII Keys Non-Syn"
+
+[[disc]]
+iso = "../EII sound disks/EII Archive EII Files/Machines EII Files"
+name = "Emulator II Machines"
+art = "art/eii-emulator-ii-machines.jpg"
+short = "EII Machines"
+
+[[disc]]
+iso = "../EII sound disks/EII Archive EII Files/Orchestral EII Files"
+name = "Emulator II Orchestral"
+art = "art/eii-emulator-ii-orchestral.jpg"
+short = "EII Orchestral"
+
+[[disc]]
+iso = "../EII sound disks/EII Archive EII Files/Percussion EII Files"
+name = "Emulator II Percussion"
+art = "art/eii-emulator-ii-percussion.jpg"
+short = "EII Percussion"
+
+[[disc]]
+iso = "../EII sound disks/EII Archive EII Files/Plucked EII Files"
+name = "Emulator II Plucked"
+art = "art/eii-emulator-ii-plucked.jpg"
+short = "EII Plucked"
+
+[[disc]]
+iso = "../EII sound disks/EII Archive EII Files/Reeds EII Files"
+name = "Emulator II Reeds"
+art = "art/eii-emulator-ii-reeds.jpg"
+short = "EII Reeds"
+
+[[disc]]
+iso = "../EII sound disks/EII Archive EII Files/Sound Effects EII Files"
+name = "Emulator II Sound Effects"
+art = "art/eii-emulator-ii-sound-effects.jpg"
+short = "EII Sound Effect"
+
+[[disc]]
+iso = "../EII sound disks/EII Archive EII Files/Strings EII Files"
+name = "Emulator II Strings"
+art = "art/eii-emulator-ii-strings.jpg"
+short = "EII Strings"
+
+[[disc]]
+iso = "../EII sound disks/EII Archive EII Files/Synth EII Files"
+name = "Emulator II Synth"
+art = "art/eii-emulator-ii-synth.jpg"
+short = "EII Synth"
+
+[[disc]]
+iso = "../EII sound disks/EII Archive EII Files/Vocal and Choir EII Files"
+name = "Emulator II Vocal and Choir"
+art = "art/eii-emulator-ii-vocal-and-choir.jpg"
+short = "EII Vocal and Ch"

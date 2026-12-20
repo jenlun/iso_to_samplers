@@ -285,8 +285,8 @@ def library_items(library: Path) -> list[Path]:
 
 def set_name(source: str) -> str:
     """A source's image set and catalogue: 'Akai CDs', 'Emulator X CDs'; a
-    floppy source is named as it is ('Akai Floppies')."""
-    return source if "flopp" in source.casefold() else f"{source} CDs"
+    floppy or disk source is named as it is ('Akai Floppies', 'Emulator II Disks')."""
+    return source if source.casefold().endswith(("floppies", "disks")) else f"{source} CDs"
 
 
 def _source(iso: str, sources: dict) -> str:
