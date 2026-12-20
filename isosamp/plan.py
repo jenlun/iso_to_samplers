@@ -17,7 +17,8 @@ EMU_NAME = 16
 MAX_PRESETS = 1000      # E4B limits
 MAX_SAMPLES = 999
 AUTO_MERGE_BELOW = 8 * 2**20
-AKAI_FOLDER_CAP = 1500 * 2**20   # a FAT16 disk holds 2 GB; a larger category is split   # merge = "auto": source banks smaller than this are merged
+AKAI_SPLIT_ABOVE = 1900 * 2**20  # a FAT16 disk holds 2 GB; a larger category is split
+AKAI_FOLDER_CAP = 1500 * 2**20   # into folders of at most this   # merge = "auto": source banks smaller than this are merged
 
 
 @dataclass
@@ -162,7 +163,11 @@ def akai_plan(disc: Disc) -> list[AkaiFolder]:
         if disc.is_roland or disc.is_exb:
             # samples shared between programs: split only a category too big
             # for one disk, into "<group> 1", "<group> 2", ...
-            bins = _pack(disc, units, AKAI_FOLDER_CAP, "akai", 10**9, 10**9)
+            sh = _shared_sizes(disc, units, "akai")
+            total = sum(sh["len"][i] for i in set().union(*(sh[id(u)] for u in units))) \
+                if sh else sum(u.size for u in units)
+            bins = [units] if total <= AKAI_SPLIT_ABOVE else \
+                _pack(disc, units, AKAI_FOLDER_CAP, "akai", 10**9, 10**9)
             if len(bins) == 1:
                 out.append(AkaiFolder(disc, base, units, group))
             else:
