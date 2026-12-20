@@ -35,7 +35,10 @@ Most home-made S900 disks hold samples only: 26,529 samples on 2,813 disks, and 
 |---|---|
 | Different root pitches (a multisample) | One program, the samples spread across the keyboard by pitch, plus a kit of any left over |
 | Mostly looped, e.g. single-cycle waveforms | One chromatic program per sample |
-| Anything else: drums, effects, speech, or a multisample whose pitches were lost | A kit: one sample per key from C2 up, each at its own pitch |
+| No pitch in the headers, but the audio is clearly pitched: at least 70% of the samples score 0.75 or more with the YIN detector (`isosamp/pitch.py`), and the names don't mostly read as drums | The same as the two rows above, with each sample's pitch measured: a multisample if the measured notes differ, else one chromatic program per sample, each tuned by the measured cents |
+| Anything else: drums, effects, speech | A kit: one sample per key from C2 up, each at its own pitch |
+
+Most home-made disks lost their pitch on the way to the S900: every sample sits at the default C4. Measuring the pitch is what makes the Emax, Emulator II, Korg M1 and similar disks playable; on the Emulator II 12-string disk it finds the six strings at exactly E2 A2 D3 G3 B3 E4.
 
 A sample shorter than 50 ms with no loop is taken as a single-cycle waveform and looped end to end. That covers the SQ-80, K1 and Prophet VS wave disks.
 

@@ -167,9 +167,10 @@ def s1000_sample(f: FloppyFile, name: str):
         raise ValueError("unreadable sample")
     sd.name = name
     frames = len(sd.data) // (2 * sd.channels)
-    return sd, {"root": sd.root_note, "cents": sd.fine_tune,
-                "loop": sd.loop_type != LoopType.NO_LOOP or None, "oneshot": False,
-                "dur": frames / max(1, sd.sample_rate)}
+    pcm = np.frombuffer(sd.data, dtype="<i2")[::sd.channels]
+    lp = (sd.loop_start, sd.loop_end) if sd.loop_type != LoopType.NO_LOOP else None
+    return sd, {"root": sd.root_note, "cents": sd.fine_tune, "loop": lp, "oneshot": False,
+                "dur": frames / max(1, sd.sample_rate), "pcm": pcm, "rate": sd.sample_rate}
 
 
 class Loader:
@@ -248,19 +249,48 @@ def program_preset(prog: dict, load: Loader, log: list[str]):
     return Preset(name=prog["name"][:16], voices=layers) if layers else None
 
 
-def auto_kind(samples: list[dict]) -> str:
+PITCHED = 0.75           # YIN confidence of a clearly pitched sample (pitch.detect)
+DRUM_WORDS = re.compile(r"kick|snare|hat|hh|cym|crash|ride|clap|tom|bd|sd|rim|perc|drum|conga|"
+                        r"bongo|shaker|tamb|cowbell|loop|break|beat|fx|noise|hit", re.I)
+
+
+def _pitch(s: dict) -> tuple[float, float]:
+    if "pitch" not in s:
+        from .pitch import detect
+        s["pitch"] = detect(s["pcm"], s["rate"], s["loop"]) if "pcm" in s else (0.0, 0.0)
+    return s["pitch"]
+
+
+def auto_kind(samples: list[dict], names: list[str] | None = None) -> str:
     """How a disk without programs is played (the user's choice: automatic):
-    'multi'    - the samples are a multisample: distinct root pitches, spread
-                 across the keyboard by pitch;
+    'multi'    - the samples are a multisample: distinct root pitches in their
+                 headers, spread across the keyboard by pitch;
     'chromatic'- mostly looped sounds, e.g. waveforms, on one pitch: one
                  chromatic program each;
+    'multi-detected', 'chromatic-detected' - the headers carry no pitch (all
+                 at the default) but the audio is clearly pitched: the same,
+                 with each sample's pitch measured (pitch.detect);
     'kit'      - anything else (drums, effects, speech): one sample per key."""
     roots = [s["root"] * 100 - s["cents"] for s in samples]
     if len(samples) >= 2 and len(set(roots)) >= max(2, 0.6 * len(samples)):
         return "multi"
     if samples and sum(bool(s["loop"]) for s in samples) > 0.5 * len(samples):
         return "chromatic"
+    drummy = names and sum(bool(DRUM_WORDS.search(n)) for n in names) > 0.5 * len(names)
+    pitched = [s for s in samples if _pitch(s)[1] >= PITCHED]
+    if samples and not drummy and len(pitched) >= 0.7 * len(samples):
+        notes = {round(_pitch(s)[0]) for s in pitched}
+        if len(samples) >= 2 and len(notes) >= max(2, 0.6 * len(samples)):
+            return "multi-detected"
+        return "chromatic-detected"
     return "kit"
+
+
+def _detected_root(s: dict) -> tuple[int, int]:
+    """(root key, cents to tune it by) from the measured pitch."""
+    note = _pitch(s)[0]
+    root = max(0, min(127, round(note)))
+    return root, max(-50, min(50, int(round((root - note) * 100))))
 
 
 def auto_presets(disk: str, files: list[FloppyFile], load: Loader) -> list:
@@ -269,12 +299,16 @@ def auto_presets(disk: str, files: list[FloppyFile], load: Loader) -> list:
     got = [g for g in (load.get(f.name) for f in files) if g]
     if not got:
         return []
-    kind = auto_kind([s for _n, s in got])
+    kind = auto_kind([s for _n, s in got], [n for n, _s in got])
     title = re.sub(r"\s+", " ", disk).strip()[:16]
-    if kind == "multi":
+    detected = kind.endswith("-detected")
+    tune = {n: _detected_root(s) if detected else (s["root"], 0) for n, s in got}
+    if kind.startswith("multi"):
         by_root: dict[int, tuple[str, dict]] = {}
         for n, s in got:
-            by_root.setdefault(s["root"], (n, s))   # one sample per pitch; the first by disk order
+            if detected and _pitch(s)[1] < PITCHED:
+                continue
+            by_root.setdefault(tune[n][0], (n, s))   # one sample per pitch; the first by disk order
         roots = sorted(by_root)
         ly = _layer(None if all(s["loop"] for _n, s in by_root.values()) else
                     max(s["dur"] for _n, s in by_root.values()))
@@ -282,17 +316,19 @@ def auto_presets(disk: str, files: list[FloppyFile], load: Loader) -> list:
             lo = 0 if i == 0 else (roots[i - 1] + r) // 2 + 1
             hi = 127 if i == len(roots) - 1 else (r + roots[i + 1]) // 2
             n, s = by_root[r]
-            ly.zones.append(ZoneMapping(sample_name=n, lo_key=lo, hi_key=hi, root_key=r))
+            ly.zones.append(ZoneMapping(sample_name=n, lo_key=lo, hi_key=hi, root_key=r,
+                                        fine_tune=tune[n][1]))
         out = [Preset(name=title, voices=[ly])]
         rest = [(n, s) for n, s in got if (n, s) not in by_root.values()]
         if rest:
             out += _kit(f"{title[:12]} kit", rest)
         return out
-    if kind == "chromatic":
+    if kind.startswith("chromatic"):
         out = []
         for n, s in got:
-            ly = _layer(None)
-            ly.zones.append(ZoneMapping(sample_name=n, lo_key=0, hi_key=127, root_key=s["root"]))
+            ly = _layer(None if s["loop"] else s["dur"])
+            ly.zones.append(ZoneMapping(sample_name=n, lo_key=0, hi_key=127, root_key=tune[n][0],
+                                        fine_tune=tune[n][1]))
             out.append(Preset(name=n[:16], voices=[ly]))
         return out
     return _kit(title, got)
