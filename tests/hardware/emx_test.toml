@@ -8,24 +8,29 @@ EmulatorX = "Emulator X"
 [[disc]]
 iso = "../EmulatorX/ZIPs/Proteus 1.zip"
 name = "Proteus 1"
+art = "../../art/emx-proteus-1.jpg"
 short = "Proteus 1"
 
 [[disc]]
 iso = "../EmulatorX/ZIPs/Proteus 2000.exb.7z"
 name = "Proteus 2000"
+art = "../../art/emx-proteus-2000.jpg"
 short = "Proteus 2000"
 
 [[disc]]
 iso = "../EmulatorX/ZIPs/Vintage Keys.zip"
 name = "Vintage Keys"
+art = "../../art/emx-vintage-keys.jpg"
 short = "Vintage Keys"
 
 [[disc]]
 iso = "../EmulatorX/ZIPs/Virtuoso.zip"
 name = "Virtuoso"
+art = "../../art/emx-virtuoso.jpg"
 short = "Virtuoso"
 
 [[disc]]
 iso = "../EmulatorX/ZIPs/Xtreme Lead-1.zip"
 name = "Xtreme Lead-1"
+art = "../../art/emx-xtreme-lead.jpg"
 short = "Xtreme Lead-1"
