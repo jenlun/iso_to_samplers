@@ -31,3 +31,29 @@ How to read the result:
   - **6 clean:** resonance.
   - **7 clean:** the envelope sweep.
   - **8 clean:** the 4-pole type.
+
+## Result 1 (2026-12-22)
+
+- **Sine 000 Raw:** pretty good, with some fuzz from about C5 up.
+- **The rest:** increasingly worse.
+
+So the band-limited copies make things worse, and the cause isn't the filter alone.
+
+## Test 2: loop seam or interpolation?
+
+Built with `.venv/bin/python tests/hardware/akwf_ab2.py`. It writes `/Volumes/Media/Sounds/Hardware/AKWF Test 2/emu/HD1_ISO.hda`, with one bank, `AKWF SEAM TEST`. Every preset is a sine on one zone over the keyboard, with the filter open:
+
+| # | Preset | Sample |
+|---|---|---|
+| 000 | Loop600 | one 600-frame cycle, looped (Raw above) |
+| 001 | Loop8x | 8 cycles of 600 frames, looped: the seam comes 8× less often |
+| 002 | Long600 | 10 s of 600-frame cycles, no loop: no seam at all |
+| 003 | Long75 | 10 s of 75-frame cycles, no loop: no seam, few samples per cycle |
+| 004 | Loop75 | one 75-frame cycle, looped |
+| 005 | Loop2400 | one 2400-frame cycle, looped: more samples per cycle |
+
+How to read the result, comparing the presets on the same notes, C5 and up:
+- **001 and 002 are cleaner than 000:** the loop seam is the cause.
+- **002 is as fuzzy as 000:** the seam isn't the cause; the fuzz comes from how the E6400 pitches samples up.
+- **003 is worse than 002:** few samples per cycle hurt, which is why the copies are worse.
+- **005 is cleaner than 000:** more samples per cycle help.
