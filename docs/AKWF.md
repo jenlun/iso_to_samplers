@@ -8,7 +8,7 @@ Each waveform becomes one preset (E-mu) or program (Akai), meant as a starting p
 
 The folder names become categories: `AKWF_bw_saw` becomes "Saw", `AKWF_eorgan` becomes "Organ", and the numbered folders `AKWF_0001`–`AKWF_0020` (AKWF's unsorted waves) become "Mixed 01"–"Mixed 20".
 - **Order:** the basic waves (sine, triangle, saw, square, and their variants) first, then the rest alphabetically, then the mixed ones.
-- **E-mu:** each category is a bank in the folder `AKWF`. An E-mu bank holds at most 999 samples, which is 124 waveforms at eight samples each, so Organ, Osc Chip, Stereo and the 111-wave Mixed 20 take two banks.
+- **E-mu:** each category is a bank in the folder `AKWF`. An E-mu bank holds at most 999 samples, which is 124 waveforms at eight samples each, so Organ, Osc Chip, Stereo and Video Game take two banks.
 - **Akai:** each category is a folder in `Adventure Kid Waveforms/`.
 
 ## Across the keyboard

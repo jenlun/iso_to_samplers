@@ -50,6 +50,8 @@ isosamp --images /Volumes/Media/Sounds/Hardware build emu --resume
                               # images on another disk; --resume skips finished images (emu or akai)
 isosamp verify                # read everything back and check it
 isosamp sheet                 # out/<source> CDs.pdf: one printable catalogue per source
+isosamp --source AKWF export DEST   # copy the banks, programs and WAVs off the images
+                              # into DEST/<set>/{emu,akai}, e.g. to publish a set
 isosamp --disc "Library 1" build akai   # just one disc
 isosamp --source "Akai CDs" build emu   # just one source's set (its source or set name;
                               # an exact name wins over a part of one, so "Akai" is not "Akai Floppies")
@@ -93,7 +95,7 @@ The whole library does not fit on one disk twice over, so `build` works through 
 
 ## The catalogue
 
-`isosamp sheet` makes one catalogue per source, `out/Akai CDs.pdf`, `out/E-mu CDs.pdf`, `out/Roland CDs.pdf`, `out/Emulator X CDs.pdf`, `out/Akai Floppies.pdf`, `out/Emulator II Disks.pdf` and `out/AKWF Waveforms.pdf` (with every waveform drawn), which you can print and keep next to the samplers. Run it after `build`.
+`isosamp sheet` makes one catalogue per source, `out/Akai CDs.pdf`, `out/E-mu CDs.pdf`, `out/Roland CDs.pdf`, `out/Emulator X CDs.pdf`, `out/Akai Floppies.pdf`, `out/Emulator II Disks.pdf` and `out/AKWF Waveforms.pdf` (with every waveform drawn; published with its banks at [akwf-samplers](https://github.com/jenlun/akwf-samplers)), which you can print and keep next to the samplers. Run it after `build`.
 - The first page is a cover with every CD's artwork, followed by a page showing which disk image holds which CD. In the PDF, each cover and disk-map entry links to that CD's page, and the artwork at the top of a CD's page links back.
 - Each CD then gets its own pages. Every category says which E-mu bank and Akai folder it is in.
 - Under each category is every original volume or bank, with its E-mu preset numbers and the names of the programs it became.

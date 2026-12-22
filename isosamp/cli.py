@@ -154,6 +154,15 @@ def cmd_verify(a) -> None:
     raise SystemExit(1 if errs else 0)
 
 
+def cmd_export(a) -> None:
+    from .verify import export_akai, export_emu
+    for src, _discs, sa in by_source(a):
+        dest = a.dest / set_name(src)
+        n = export_emu(sa.images, dest / "emu") if (sa.images / "emu").exists() else 0
+        m = export_akai(sa.images, dest / "akai") if (sa.images / "akai").exists() else 0
+        print(f"{set_name(src)}: {n} E-mu banks, {m} Akai files -> {dest}")
+
+
 def _verify(a) -> list[str]:
     from .verify import verify_akai, verify_akai_images, verify_emu
     errs = []
@@ -198,6 +207,10 @@ def main(argv=None) -> None:
     b.add_argument("--gen", type=int, default=1, choices=[1, 2, 3],
                    help="AKP chunk generation (try 3 if the S6000 rejects programs)")
     b.set_defaults(fn=cmd_build)
+    e = sub.add_parser("export", help="copy the banks, programs and WAVs off the images "
+                                      "into <dest>/<set>/{emu,akai}")
+    e.add_argument("dest", type=Path)
+    e.set_defaults(fn=cmd_export)
     sub.add_parser("sheet", help="PDF catalogue (after build)").set_defaults(fn=cmd_sheet)
     sub.add_parser("verify", help="read back the banks, programs and images").set_defaults(fn=cmd_verify)
     a = ap.parse_args(argv)

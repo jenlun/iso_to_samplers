@@ -120,7 +120,8 @@ def render(pages: list[DiscPage], source: str) -> str:
 <section class="page cover" id="top">
   <h1>{e(title)}</h1>
   <div class="sub">{e(disc_pg.disc.name)}: single-cycle waveforms as playable presets for the E-mu E6400 Ultra
-    and the Akai S6000 · generated {date.today():%Y-%m-%d}</div>
+    and the Akai S6000 · generated {date.today():%Y-%m-%d}<br>
+    Waveforms by Kristoffer Ekstrand / Adventure Kid (adventurekid.se), released under CC0</div>
   <div class="stats"><div><b>{len(cats)}</b>categories</div><div><b>{n_waves:,}</b>waveforms</div>
     <div><b>{n_banks}</b>E-mu banks</div><div><b>{n_prog:,}</b>Akai programs</div></div>
   <div class="cats">{"".join(tiles)}</div>

@@ -49,6 +49,37 @@ def verify_emu(images: Path) -> list[str]:
     return errs
 
 
+def export_emu(images: Path, dest: Path) -> int:
+    """Every bank each HDn_ISO.json lists, as <dest>/<folder>/<bank>.E4B."""
+    import json
+    from vinsamlib.vfs.emu3 import Emu3Volume
+    n = 0
+    for j in sorted((images / "emu").glob("HD*_ISO.json")):
+        meta = json.loads(j.read_text())
+        v = Emu3Volume(str(images / "emu" / meta["image"]))
+        found = {(f.name, e.name.strip()): e for f in v.list() for e in v.list(f)
+                 if e.kind.name == "BANK"}
+        for r in meta["rows"]:
+            name = r.get("file", r["bank"])
+            q = dest / r["folder"] / f"{name}.E4B"
+            q.parent.mkdir(parents=True, exist_ok=True)
+            q.write_bytes(v.read(found[(r["folder"], name)]))
+            n += 1
+    return n
+
+
+def export_akai(images: Path, dest: Path) -> int:
+    """Every file on the Akai images, in its folder."""
+    n = 0
+    for img in sorted((images / "akai").glob("HD*_ISO.hda")):
+        for k, b in read_tree(img).items():
+            q = dest / k
+            q.parent.mkdir(parents=True, exist_ok=True)
+            q.write_bytes(b)
+            n += 1
+    return n
+
+
 def verify_akai(out: Path, images: Path) -> list[str]:
     errs = []
     root = out / "akai"
