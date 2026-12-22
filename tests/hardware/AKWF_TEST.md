@@ -89,3 +89,9 @@ Every preset is the 75-frame sine loop (root D5, filter open). The stored loop e
 | 004 | Loop end +2 | 2 frames later |
 
 The preset that sounds like a pure sine has the right loop end. Also check whether EDIT still reports "Mono End Zero!!".
+
+## Result 3 (2026-12-22): the loop end
+
+**Loop end +1 sounds like a pure sine.** On the E6400 the stored loop end is the loop's last frame itself, not the frame before it, as mpc2emu writes it. So every loop mpc2emu writes plays one frame short. That's inaudible on a long loop and a buzz on a single cycle.
+
+Fixed in isosamp, for every converted bank: `emu_out.eos_loops` moves each looped sample's loop end one frame later before `write_e4b`. `emu_out.fill_right_fields` fills the mono right-channel fields afterwards. E-mu banks that are copied or merged are not touched.

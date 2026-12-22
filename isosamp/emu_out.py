@@ -6,16 +6,56 @@ byte for byte, and several are merged with VinSamLib's assembler, which
 copies preset and sample chunks verbatim."""
 from __future__ import annotations
 
+import copy
 import re
+import struct
 from pathlib import Path
 
 from . import env  # noqa: F401
 from .extract import quiet, units_bank
 from .plan import EmuBank
 from vinsamlib.banks import e4b as vs_e4b  # noqa: E402
+from models.common import LoopType  # noqa: E402
 from writers.e4b_writer import write_e4b  # noqa: E402
 
 E4B_MAX_PRESETS = 1000
+
+
+def eos_loops(bank) -> None:
+    """Make mpc2emu's loops play as the E6400 plays them.
+
+    mpc2emu stores a loop's end as the frame BEFORE its last frame (from
+    ConvertWithMoss's reading of third-party banks). On the E6400 Ultra the
+    stored value is the last frame itself: a 75-frame sine loop is clean only
+    with the stored end one frame later than mpc2emu writes (AKWF test 3,
+    2026-12-22). One frame short is inaudible on a long loop and a buzz on a
+    single cycle. So each looped sample goes to the writer with its loop end one
+    frame later; a copy, so cached source samples are not changed."""
+    out = []
+    for s in bank.samples:
+        n = len(s.data) // (2 * max(1, s.channels))
+        if s.loop_type != LoopType.NO_LOOP and s.loop_start < s.loop_end < n:
+            s = copy.copy(s)
+            s.loop_end += 1
+        out.append(s)
+    bank.samples = out
+
+
+def fill_right_fields(data: bytes) -> bytes:
+    """A mono sample's right-channel start/end/loop fields, as E-mu fills them:
+    equal to the left's. mpc2emu leaves them zero, which EOS reports as "Mono
+    End Zero!!" (its integrity tool then fills them)."""
+    b = bytearray(data)
+    for m in re.finditer(b"E3S1", b):
+        i = m.start() + 8
+        if i + 94 > len(b) or struct.unpack_from("<I", b, i + 22)[0] != 92:
+            continue                          # a table-of-contents entry, not a sample
+        opts = struct.unpack_from("<H", b, i + 60)[0]
+        if opts & 0x40 or not opts & 0x20:
+            continue                          # stereo, or right channel only
+        for left in (22, 30, 38, 46):
+            b[i + left + 4:i + left + 8] = b[i + left:i + left + 4]
+    return bytes(b)
 
 
 def file_name(s: str) -> str:
@@ -49,8 +89,10 @@ def write_bank(b: EmuBank, dest: Path, log: list[str]) -> dict:
         bank = units_bank(b.disc, b.units, b.name, log, target="emu")
         if not bank.presets:
             raise ValueError(f"{b.name}: no presets")
+        eos_loops(bank)
         with quiet(log):
             write_e4b(bank, str(dest))
+        dest.write_bytes(fill_right_fields(dest.read_bytes()))
         how = "converted"
         n_presets, n_samples = len(bank.presets), len(bank.samples)
         presets = [[p.name, getattr(p, "source", "")] for p in bank.presets]

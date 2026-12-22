@@ -134,6 +134,8 @@ Group names become E-mu bank names. A group that would go over `--bank-mb` (defa
 
 **Working around mpc2emu: constant pitch.** mpc2emu's S1000/S3000 program reader marks every keygroup as constant pitch (`non_transpose`). It tests the CP1–CP4 bytes at offsets 132–135 on the parsed keygroup dict rather than the raw block, so every offset is filtered out and `all()` of nothing is true. The E6400 then plays every key at the sample's own pitch; the S6000 side never reads the flag. isosamp checks the raw program bytes itself (`extract.fix_constant_pitch`) and clears the flag unless a keygroup really has all four CP bytes set. This applies to the Akai CDs and the S1000/S3000 floppies. mpc2emu itself is left as it is.
 
+**Working around mpc2emu: loop ends.** mpc2emu stores an E4B loop end as the frame before the loop's last frame. The E6400 plays to the stored frame, so loops came out one frame short, which is audible as a buzz on short loops and single cycles. It also leaves a mono sample's right-channel fields zero, which EOS reports as "Mono End Zero!!". `emu_out.eos_loops` and `fill_right_fields` correct both for every converted bank (found with sine tests on the E6400, `tests/hardware/AKWF_TEST.md`).
+
 What the Akai side does **not** carry yet:
 - LFOs, modulation routings, velocity→filter and key→envelope. The program velocity sensitivity is a fixed default.
 - E-mu filter types other than low-pass.

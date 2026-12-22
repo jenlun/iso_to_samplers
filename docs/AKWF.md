@@ -34,6 +34,12 @@ How the copies are made:
 - **Padded:** each copy has 4 frames of its own end before the loop and 16 of its start after it, so the sample is 620 frames with the loop at 4–603. Without them, the E6400's interpolator reads past the end of the sample at every wrap, which is a burst of noise on every cycle: audible as distortion on most presets in the first build. EOS's own imports pad the same way. An E-mu-made AKWF bank on one of the E-mu CDs (`EIV/AKWF.dmg`) has 4 frames before the loop and 9 after.
 - **One level:** the copies are scaled together, to a peak of 0.89, so the zones match in level.
 
+## Loops on the E6400
+
+Single cycles exposed two faults in how mpc2emu writes E4B samples. Both are fixed in isosamp for every converted bank (`isosamp/emu_out.py`), and found with the sine tests in `tests/hardware/AKWF_TEST.md`:
+- **The loop end.** mpc2emu stores the frame before the loop's last frame. The E6400 plays to the stored frame, so every loop was one frame short: a buzz on every cycle, worse the more cycles a loop holds. `eos_loops` now stores the last frame itself.
+- **"Mono End Zero!!"** EOS expects a mono sample's right-channel start, end and loop fields to repeat the left's, as an E-mu-made bank has them. mpc2emu leaves them zero. `fill_right_fields` fills them.
+
 ## Starting patches
 
 Each category gets one of six patches (`PROFILE_OF`, `PROFILES`). All six have the same basic shape:
