@@ -245,7 +245,7 @@ def load_discs(config: Path, library: Path, only: list[str] | None = None) -> li
     for d in sorted(cfg.get("disc", []), key=lambda d: [int(t) if t.isdigit() else t.casefold()
                                                        for t in re.split(r"(\d+)", d["name"])]):
         if (library / d["iso"]).exists():
-            peers.setdefault(_source(d["iso"], sources), []).append(
+            peers.setdefault(d.get("source") or _source(d["iso"], sources), []).append(
                 (str(library / d["iso"]), d.get("loose", False)))
     for d in cfg.get("disc", []):
         if only and not any(o.lower() in (d["iso"] + d["name"] + d["short"]).lower() for o in only):
@@ -262,7 +262,8 @@ def load_discs(config: Path, library: Path, only: list[str] | None = None) -> li
             rules=[(g, re.compile(rx)) for g, rx in d.get("groups", [])],
             skip=re.compile(d["skip"]) if d.get("skip") else None,
             art=config.parent / d["art"] if d.get("art") else None,
-            source=_source(d["iso"], sources), peers=peers.get(_source(d["iso"], sources), [])))
+            source=d.get("source") or _source(d["iso"], sources),
+            peers=peers.get(d.get("source") or _source(d["iso"], sources), [])))
     names = [d.name for d in discs]
     dup = sorted({n for n in names if names.count(n) > 1})
     if dup:   # the image records and the catalogue find discs by name

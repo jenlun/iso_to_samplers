@@ -36,6 +36,9 @@ EmulatorX = "Emulator X"
 "Akai sound disks" = "Akai Floppies"
 # Emulator II banks (.eii), one folder per category; isosamp/eii.py
 "EII sound disks" = "Emulator II Disks"
+# Roland S-50/S-550/S-330 floppies (.out), one disc per collection; the L-CD1
+# library CD joins them (source = below); isosamp/s550.py
+"Roland sound disks" = "Roland Floppies"
 # Single-cycle waveforms (Adventure Kid Waveforms): the whole folder is one
 # disc, its folders the categories; isosamp/akwf.py
 AKWF_ORG = "AKWF Waveforms"
@@ -844,8 +847,8 @@ short = "Liquid Grooves2"
 
 # ── Roland S-750/760/770 CDs ────────────────────────────────────────────────
 # Patches are grouped by Roland's category prefix (STR, PNO, KIT...).
-# Left out: L-CD1 and LCD1 (S-50/S-550 format, not read), LA Composer vol. 3
-# (no patches).
+# Left out: LA Composer vol. 3 (no patches). L-CD1 (S-50/S-550 format) is in
+# the Roland Floppies set; LCD1 is the same disc.
 
 [[disc]]
 iso = "Roland/Best Service - XXL - Analog Dreams (S7xx).iso"
@@ -870,7 +873,6 @@ iso = "Roland/JMD - S-760.iso"
 name = "JMD S-760"
 short = "JMD S-760"
 
-# skipped: L-CD1 S-50 Factory Library.iso
 [[disc]]
 iso = "Roland/L-CDP-01 Drums and Cymbals.iso"
 name = "Roland Drums and Cymbals"
@@ -1025,7 +1027,7 @@ iso = "Roland/Roland L-CDX-03 Brass and Woodwinds Disk 2.iso"
 name = "Roland Brass & Woodwinds 2"
 short = "L-CDX-03 Brass 2"
 
-# skipped: Roland LCD1.iso
+# skipped: Roland LCD1.iso (the same disc as L-CD1)
 [[disc]]
 iso = "Roland/S-760_UK_Samples_David_Marshall.iso"
 name = "S-760 UK Samples (David Marshall)"
@@ -1680,3 +1682,49 @@ short = "EII Vocal and Ch"
 iso = "../AKWF_ORG"
 name = "Adventure Kid Waveforms"
 short = "AKWF"
+
+# ---- Roland S-50/S-550/S-330 disks --------------------------------------------
+# isosamp/s550.py. Disc names put Roland's own library first: a disk whose
+# waves are all on an earlier disk or CD volume is left out. The zips of the
+# extracted folders (S-330_Collection, S-550_RSB_Library) are the same disks.
+
+[[disc]]
+iso = "Roland/L-CD1 S-50 Factory Library.iso"
+name = "Roland L-CD1 Sound Library"
+short = "L-CD1 Library"
+source = "Roland Floppies"
+
+[[disc]]
+iso = "../Roland sound disks/All_L-Series_Disks_S-550_Format.zip"
+name = "Roland L-Series Disks"
+short = "L-Series Disks"
+
+[[disc]]
+iso = "../Roland sound disks/S-50_RSB_Library_to_S-550_Format.zip"
+name = "Roland RSB Library S-50"
+short = "RSB S-50"
+
+[[disc]]
+iso = "../Roland sound disks/S-550_RSB_Library"
+name = "Roland RSB Library S-550"
+short = "RSB S-550"
+
+[[disc]]
+iso = "../Roland sound disks/S-330_Collection"
+name = "S-330 Collection"
+short = "S-330 Coll"
+
+[[disc]]
+iso = "../Roland sound disks/S-330_Collection_Number_2.zip"
+name = "S-330 Collection 2"
+short = "S-330 Coll 2"
+
+[[disc]]
+iso = "../Roland sound disks/S-550_Collection-2.zip"
+name = "S-550 Collection 2"
+short = "S-550 Coll 2"
+
+[[disc]]
+iso = "../Roland sound disks/S-550_Samples.zip"
+name = "S-550 Samples"
+short = "S-550 Samples"

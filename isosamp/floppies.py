@@ -1,5 +1,5 @@
-"""A collection of Akai floppies or Emulator II banks (a folder or .zip of
-disk images) as one disc.
+"""A collection of Akai floppies, Emulator II banks or Roland S-50/S-550/S-330
+disks (a folder or .zip of disk images, or the Roland L-CD1) as one disc.
 
 Each floppy is a unit. A disk with programs gives those; a disk without
 any gives programs made from its samples (s900.auto_presets), unless it is
@@ -8,7 +8,10 @@ disk: then it only lends its samples. Programs find their samples on their
 own disk first, then on the other disks of the set.
 
 Identical disks (the same image bytes) are kept once per source: the first
-in disc order, then in order within the collection."""
+in disc order, then in order within the collection. A Roland disk is also left
+out when every wave on it is on an earlier disk or CD volume (the same sounds
+saved again, with or without the system program; one wave in eight may differ,
+as the CD's and the floppies' copies of a volume can by a sample)."""
 from __future__ import annotations
 
 import hashlib
@@ -27,9 +30,15 @@ def _natural(s: str) -> list:
     return [int(t) if t.isdigit() else t.casefold() for t in re.split(r"(\d+)", s)]
 
 
+ROLAND_EXTS = (".out",)     # Roland S-50/S-550/S-330 floppies: isosamp/s550.py
+
+
 def is_collection(path: Path) -> bool:
-    """A folder or .zip whose files are floppy images."""
-    exts = EXTS + EII_EXTS
+    """A folder or .zip whose files are floppy images, or the Roland L-CD1."""
+    from .s550 import is_cd
+    if is_cd(path):
+        return True
+    exts = EXTS + EII_EXTS + ROLAND_EXTS
     if path.is_file() and path.suffix.lower() == ".zip":
         return any(n.lower().endswith(exts) for n in open_store(str(path)).names)
     if path.is_dir():
@@ -58,10 +67,16 @@ def index(path: str, loose: bool = False) -> tuple[dict, ...]:
     programs, samples, sample names, 16-bit size, folder and set. loose:
     only the disks at the top, not those in subfolders (discs.toml
     `loose = true`, for a folder whose subfolders are discs of their own)."""
+    from .s550 import is_cd
+    if is_cd(Path(path)):
+        return _cd_entries(path)
     st = open_store(path)
     out = []
     for n in sorted(st.names, key=_natural):
         if loose and "/" in n:
+            continue
+        if n.lower().endswith(ROLAND_EXTS):
+            out.append(_roland_entry(st, n))
             continue
         if n.lower().endswith(EII_EXTS):
             out.append(_eii_entry(st, n))
@@ -85,6 +100,36 @@ def index(path: str, loose: bool = False) -> tuple[dict, ...]:
                     "snames": [f.name.strip().upper() for f in smp],
                     "size": sum(_bytes16(f, fam) for f in smp),
                     "folder": folder, "set": (folder, set_stem(n).casefold())})
+    return tuple(out)
+
+
+def _roland_entry(st, n: str) -> dict:
+    from .s550 import Volume, is_floppy, summary
+    data = st.read(n)
+    if not is_floppy(data):
+        return {"name": n, "error": "not a Roland S-50/S-550/S-330 disk, or an empty one"}
+    folder = n.rsplit("/", 1)[0] if "/" in n else ""
+    e = summary(Volume.from_floppy(data))
+    if not e["programs"]:
+        return {"name": n, "error": "no patch plays a tone"}
+    return {"name": n, "family": "s550", "md5": hashlib.md5(data[0xFC00:]).hexdigest(),
+            "snames": [], "folder": folder, "set": (folder, n.casefold()), **e}
+
+
+def _cd_entries(path: str) -> tuple[dict, ...]:
+    """The Roland L-CD1's volumes, named '<code> <title>', grouped as on the CD."""
+    from .s550 import Volume, cd_directory, summary
+    out = []
+    for i, d in enumerate(cd_directory(path)):
+        name = f"{d['code']} {d['title']}".replace("/", "-")
+        v = Volume.from_cd(path, d["sector"], d["count"])
+        e = summary(v)
+        if not e["programs"]:
+            out.append({"name": name, "error": "no patch plays a tone"})
+            continue
+        out.append({"name": name, "family": "s550", "cd": i, "group": d["group"],
+                    "md5": hashlib.md5(v.params + v.waves.tobytes()).hexdigest(),
+                    "snames": [], "folder": "", "set": ("", name.casefold()), **e})
     return tuple(out)
 
 
@@ -115,15 +160,20 @@ def duplicates(peers: tuple[tuple[str, bool], ...]) -> dict[tuple[str, bool], se
     """{(collection, loose): disk names that repeat an earlier disk}, over the
     collections of one source in disc order."""
     seen: set[str] = set()
+    waves: set[str] = set()
     out: dict = {}
     for p in peers:
         out[p] = set()
         for d in index(*p):
             if "md5" not in d:
                 continue
-            if d["md5"] in seen:
+            # a Roland disk repeats when (nearly) all its waves were seen: the
+            # same library saved again can differ in a sample or two
+            w = d.get("waves")
+            if d["md5"] in seen or (w and len(w - waves) <= len(w) // 8):
                 out[p].add(d["name"])
             seen.add(d["md5"])
+            waves |= d.get("waves", set())
     return out
 
 
@@ -146,7 +196,13 @@ def units(disc) -> list:
         if not d["programs"] and d["set"] in with_programs:
             continue                    # lends its samples to the set's programs
         stem = d["name"].rsplit("/", 1)[-1].rsplit(".", 1)[0]
-        if d["family"] == "eii":
+        if "cd" in d:
+            stem = d["name"]
+        if d["family"] == "s550" and d.get("label") and "cd" not in d:
+            stem = f"{stem} {d['label']}"
+        if "group" in d:
+            group = d["group"] or disc.name
+        elif d["family"] == "eii":
             from .eii import category
             group = category(stem, path) or disc.name
         elif d["folder"]:
@@ -189,6 +245,14 @@ def add_disk(ref: tuple[str, str, bool], bank, log: list[str], source: str) -> i
     from .s900 import Loader, auto_presets, program_preset, read_program, s1000_sample, s900_sample
     path, name, loose = ref
     disk = next(d for d in index(path, loose) if d["name"] == name)
+    if disk["family"] == "s550":
+        from .s550 import Volume, add_volume, cd_directory
+        if "cd" in disk:
+            c = cd_directory(path)[disk["cd"]]
+            v = Volume.from_cd(path, c["sector"], c["count"])
+        else:
+            v = Volume.from_floppy(open_store(path).read(name))
+        return add_volume(v, name, bank, log, source)
     if disk["family"] == "eii":
         from .eii import add_bank
         stem = name.rsplit("/", 1)[-1].rsplit(".", 1)[0]

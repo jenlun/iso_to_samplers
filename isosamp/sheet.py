@@ -88,6 +88,16 @@ KIND = {"akai": "Akai S1000/S3000 CD", "e4b": "E-mu EOS CD", "eiii": "Emulator I
         "exb": "Emulator X library", "floppy": "Akai floppies", "wave": "Single-cycle waveforms"}
 
 
+def _kind(d: Disc, units: list) -> str:
+    if not units:
+        return ""
+    if units[0].kind == "floppy" and units[0].ref[1].lower().endswith(".out"):
+        return "Roland S-550 disks"
+    if units[0].kind == "floppy" and d.path.suffix.lower() == ".iso":
+        return "Roland S-550 CD"
+    return KIND[units[0].kind]
+
+
 def collect(out: Path, images: Path, discs: list[Disc]) -> list[DiscPage]:
     m = json.loads((out / "manifest.json").read_text())
     slots = emu_slots(images / "emu")
@@ -105,7 +115,7 @@ def collect(out: Path, images: Path, discs: list[Disc]) -> list[DiscPage]:
         if d.name not in emu_rows and d.name not in akai_rows:
             continue                      # not built yet
         units = d.scan()
-        pg = DiscPage(d, KIND[units[0].kind] if units else "", len(units))
+        pg = DiscPage(d, _kind(d, units), len(units))
         # the image JSONs say which group each unit's bank went into; that
         # wins over a fresh scan, whose names could differ from the build's
         built = {src: r["group"] for r in emu_rows[d.name] for _n, src in r["presets_list"]}
@@ -293,7 +303,7 @@ def render(pages: list[DiscPage], source: str) -> str:
   <div class="head" style="background:{_rgb(p.color)}">
     <a class="back" href="#top" title="Back to all CDs">{_art("art", p)}</a>
     <div class="txt"><h1>{e(p.disc.name)}</h1>
-      <div class="meta">{e(p.kind)} · {p.n_units} {"volumes" if is_akai else "patches" if p.kind.startswith("Roland") else "presets" if p.kind.startswith("Emulator X") else "disks" if p.kind == "Akai floppies" else "banks"} ·
+      <div class="meta">{e(p.kind)} · {p.n_units} {"volumes" if is_akai else "patches" if p.kind == KIND["roland"] else "volumes" if p.kind == "Roland S-550 CD" else "presets" if p.kind.startswith("Emulator X") else "disks" if p.kind in ("Akai floppies", "Roland S-550 disks") else "banks"} ·
         {len(p.groups)} categories · {e(p.disc.iso)}</div>
       <div class="where"><div>E-mu disk › folder<b>{e(_where(p.emu_where))}</b></div>
         <div>Akai disk › folder<b>{e(_where(p.akai_where))}</b></div></div></div>
