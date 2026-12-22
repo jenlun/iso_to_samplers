@@ -71,7 +71,9 @@ A disk or CD volume is left out when its exact sound data was seen before, or wh
 | S-550 Collection 2 | 68 | 57 |
 | S-550 Samples | 20 | 18 |
 
-That is 466 disks and volumes, about 5,800 patches and about 370 MB of 16-bit audio.
+That is 466 disks and volumes and about 370 MB of 16-bit audio.
+
+Most patch records on these disks are the sampler's unnamed default patches. An unnamed patch whose key maps repeat another patch on the same disk is left out; one with key maps of its own is kept as "Patch N". The result is 2,534 E-mu presets in 42 banks (384 MB, one image) and 2,687 Akai programs (952 MB, one image). The Akai side has more because a program over 99 keygroups is split; patches with pitch follow off have one keygroup per key.
 
 ## Categories
 
