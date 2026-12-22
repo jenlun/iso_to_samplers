@@ -10,7 +10,7 @@ Built with:
 
 That writes `/Volumes/Media/Sounds/Hardware/AKWF Test/emu/HD1_ISO.hda` (64 MB). It has one bank, `AKWF AB TEST`, in the folder `AKWF TEST`.
 
-Two waveforms: a perfect saw, and the harmonically dense `AKWF_0001` ("Mix"). Each comes in eight presets (Saw 000–007, Mix 008–015):
+Two waveforms: a pure sine, where any noise or distortion is plain to hear, and the harmonically dense `AKWF_0001` ("Mix"). Each comes in eight presets (Sine 000–007, Mix 008–015):
 
 | # | Preset | What changes |
 |---|---|---|

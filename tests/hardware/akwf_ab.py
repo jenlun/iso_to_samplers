@@ -1,6 +1,6 @@
 """An A/B bank for the AKWF distortion heard on the E6400 (see AKWF_TEST.md).
 
-Two waveforms, eight presets each; every step changes one thing:
+Two waveforms (a sine, where any noise or distortion is plain to hear, and a dense one), eight presets each; every step changes one thing:
   1 Raw      the 600-frame cycle as it is, one zone over the keyboard, filter off
   2 Copies   the eight band-limited copies, filter off
   3 Copy-12  as 2, 12 dB quieter
@@ -26,7 +26,7 @@ from writers.e4b_writer import write_e4b
 from writers.iso_builder import build_emu_hdd, emu_hdd_append
 
 ROOT = Path("/Volumes/Media/Sounds/AKWF_ORG")
-WAVES = [("Saw", ROOT / "AKWF_bw_perfectwaves/AKWF_saw.wav"),
+WAVES = [("Sine", ROOT / "AKWF_bw_perfectwaves/AKWF_sin.wav"),
          ("Mix", ROOT / "AKWF_0001/AKWF_0001.wav")]
 OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else \
     Path("/Volumes/Media/Sounds/Hardware/AKWF Test/emu/HD1_ISO.hda")
