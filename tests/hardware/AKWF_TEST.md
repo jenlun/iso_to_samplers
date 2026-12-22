@@ -57,3 +57,35 @@ How to read the result, comparing the presets on the same notes, C5 and up:
 - **002 is as fuzzy as 000:** the seam isn't the cause; the fuzz comes from how the E6400 pitches samples up.
 - **003 is worse than 002:** few samples per cycle hurt, which is why the copies are worse.
 - **005 is cleaner than 000:** more samples per cycle help.
+
+## Result 2 (2026-12-22)
+
+| Preset | Heard |
+|---|---|
+| Loop8x | slightly better than Loop600 |
+| Long600 | broken: glitches, and the pitch goes wrong after a while |
+| Long75 | good |
+| Loop75 | sounds more like a saw |
+| Loop2400 | wrong pitch across the keyboard |
+
+What this means:
+- **Interpolation isn't the cause.** Long75 is clean with only 75 samples per cycle.
+- **The loop is the cause.** The same 75-frame sine turns saw-like once it's looped: the loop the E6400 plays is not the loop stored. The error is fixed per loop, so it gets worse as a loop holds more cycles per frame, which is what the band-limited copies did.
+- **Long600 and Loop2400 hit the E4 pitch ceiling.** Their roots are D2 and D0, and above ×16 (+46 semitones from the root) the playback ratio wraps (mpc2emu §E4BBANDS).
+- **"Mono End Zero!!" in EDIT, on every image so far.** E-mu fills a mono sample's right-channel start/end/loop fields with the left's (seen in the E-mu-made `EIV/AKWF.dmg`). mpc2emu leaves them zero. The integrity tool fixes it, with no audible change.
+
+## Test 3: where does the loop end?
+
+Built with `.venv/bin/python tests/hardware/akwf_ab3.py`. It writes `/Volumes/Media/Sounds/Hardware/AKWF Test 3/emu/HD1_ISO.hda`, with one bank, `AKWF LOOP TEST`. The right-channel fields are filled as E-mu fills them.
+
+Every preset is the 75-frame sine loop (root D5, filter open). The stored loop end is moved −2 to +2 frames from what mpc2emu writes:
+
+| # | Preset | Stored loop end |
+|---|---|---|
+| 000 | Loop end −2 | 2 frames earlier |
+| 001 | Loop end −1 | 1 frame earlier |
+| 002 | Loop end +0 | as mpc2emu writes it (Loop75 in test 2) |
+| 003 | Loop end +1 | 1 frame later |
+| 004 | Loop end +2 | 2 frames later |
+
+The preset that sounds like a pure sine has the right loop end. Also check whether EDIT still reports "Mono End Zero!!".
