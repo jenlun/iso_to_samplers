@@ -44,7 +44,7 @@ LEVELS = 8             # full band, then seven octave zones (the last runs to ke
 PEAK = 0.89
 # Frames around the loop. A sample that ends at its loop end makes the E6400's
 # interpolator read past it at every wrap (the bytes after the sample), which
-# is a burst of noise on every cycle. EOS's own imports pad: an E-mu-made AKWF
+# is a burst of noise on every cycle. A bank not made by mpc2emu pads too: an AKWF
 # bank has 4 frames before the loop and 9 after. Here they are the cycle
 # itself, so whatever the interpolator reads around the loop is the waveform.
 PRE, POST = 4, 16

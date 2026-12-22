@@ -6,8 +6,8 @@ preset here is that 75-frame sine loop (root D5, one zone, filter open) with
 the stored loop end moved by -2..+2 frames from what mpc2emu writes. The one
 that sounds like a pure sine has the right loop end.
 
-Also: E-mu fills a mono sample's right-channel position fields with the left
-channel's (an E-mu-made bank does); mpc2emu leaves them zero, which EOS
+Also: a bank not made with mpc2emu (EIV/AKWF.dmg) fills a mono sample's
+right-channel position fields with the left's; mpc2emu leaves them zero, which EOS
 reports as "Mono End Zero!!". Here they are filled.
 
     .venv/bin/python tests/hardware/akwf_ab3.py [output image]

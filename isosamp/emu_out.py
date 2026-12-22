@@ -42,8 +42,8 @@ def eos_loops(bank) -> None:
 
 
 def fill_right_fields(data: bytes) -> bytes:
-    """A mono sample's right-channel start/end/loop fields, as E-mu fills them:
-    equal to the left's. mpc2emu leaves them zero, which EOS reports as "Mono
+    """A mono sample's right-channel start/end/loop fields, equal to the left's,
+    as a bank not made with mpc2emu (EIV/AKWF.dmg) has them. mpc2emu leaves them zero, which EOS reports as "Mono
     End Zero!!" (its integrity tool then fills them)."""
     b = bytearray(data)
     for m in re.finditer(b"E3S1", b):

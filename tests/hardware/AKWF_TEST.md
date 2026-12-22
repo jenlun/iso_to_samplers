@@ -72,11 +72,11 @@ What this means:
 - **Interpolation isn't the cause.** Long75 is clean with only 75 samples per cycle.
 - **The loop is the cause.** The same 75-frame sine turns saw-like once it's looped: the loop the E6400 plays is not the loop stored. The error is fixed per loop, so it gets worse as a loop holds more cycles per frame, which is what the band-limited copies did.
 - **Long600 and Loop2400 hit the E4 pitch ceiling.** Their roots are D2 and D0, and above ×16 (+46 semitones from the root) the playback ratio wraps (mpc2emu §E4BBANDS).
-- **"Mono End Zero!!" in EDIT, on every image so far.** E-mu fills a mono sample's right-channel start/end/loop fields with the left's (seen in the E-mu-made `EIV/AKWF.dmg`). mpc2emu leaves them zero. The integrity tool fixes it, with no audible change.
+- **"Mono End Zero!!" in EDIT, on every image so far.** A bank not made with mpc2emu (`EIV/AKWF.dmg`) fills a mono sample's right-channel start/end/loop fields with the left's. mpc2emu leaves them zero. The integrity tool fixes it, with no audible change.
 
 ## Test 3: where does the loop end?
 
-Built with `.venv/bin/python tests/hardware/akwf_ab3.py`. It writes `/Volumes/Media/Sounds/Hardware/AKWF Test 3/emu/HD1_ISO.hda`, with one bank, `AKWF LOOP TEST`. The right-channel fields are filled as E-mu fills them.
+Built with `.venv/bin/python tests/hardware/akwf_ab3.py`. It writes `/Volumes/Media/Sounds/Hardware/AKWF Test 3/emu/HD1_ISO.hda`, with one bank, `AKWF LOOP TEST`. The right-channel fields are filled as in `EIV/AKWF.dmg`.
 
 Every preset is the 75-frame sine loop (root D5, filter open). The stored loop end is moved −2 to +2 frames from what mpc2emu writes:
 
