@@ -36,6 +36,9 @@ EmulatorX = "Emulator X"
 "Akai sound disks" = "Akai Floppies"
 # Emulator II banks (.eii), one folder per category; isosamp/eii.py
 "EII sound disks" = "Emulator II Disks"
+# Single-cycle waveforms (Adventure Kid Waveforms): the whole folder is one
+# disc, its folders the categories; isosamp/akwf.py
+AKWF_ORG = "AKWF Waveforms"
 #
 # Run `isosamp scan` after editing to see the result.
 
@@ -1670,3 +1673,10 @@ iso = "../EII sound disks/EII Archive EII Files/Vocal and Choir EII Files"
 name = "Emulator II Vocal and Choir"
 art = "art/eii-emulator-ii-vocal-and-choir.jpg"
 short = "EII Vocal and Ch"
+
+# ── Single-cycle waveforms ──────────────────────────────────────────────────
+
+[[disc]]
+iso = "../AKWF_ORG"
+name = "Adventure Kid Waveforms"
+short = "AKWF"

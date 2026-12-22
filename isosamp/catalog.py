@@ -18,7 +18,7 @@ class Unit:
     """One loadable thing on a source disc: an Akai volume or an E-mu bank."""
     key: str            # "A/3001 G.PF 2" (Akai) or "Folder/Bank" (E-mu)
     name: str           # volume or bank name
-    kind: str           # "akai" | "e4b" | "eiii" | "akp" | "roland" | "exb" | "floppy"
+    kind: str           # "akai" | "e4b" | "eiii" | "akp" | "roland" | "exb" | "floppy" | "wave"
     size: int           # bytes: an Akai volume's samples, an E-mu bank file
     ref: object         # VinSamLib Entry
     group: str = ""
@@ -46,7 +46,15 @@ class Disc:
     @property
     def is_dir(self) -> bool:
         """An already extracted S5000/S6000 CD: folders of .AKP and .WAV."""
-        return self.path.is_dir() and not self.is_exb and not self.is_floppies
+        return self.path.is_dir() and not self.is_exb and not self.is_floppies and not self.is_waves
+
+    @property
+    def is_waves(self) -> bool:
+        """A folder of single-cycle waveforms (AKWF): isosamp/akwf.py."""
+        if not hasattr(self, "_waves"):
+            from .akwf import is_collection
+            self._waves = not self.is_floppies and is_collection(self.path)
+        return self._waves
 
     @property
     def is_floppies(self) -> bool:
@@ -82,7 +90,7 @@ class Disc:
 
     @property
     def volume(self):
-        if self.is_dir or self.is_roland or self.is_exb or self.is_floppies:
+        if self.is_dir or self.is_roland or self.is_exb or self.is_floppies or self.is_waves:
             return None
         if self._vol is None:
             cls = sniff(str(self.path))
@@ -154,6 +162,9 @@ class Disc:
         if self.is_floppies:
             from .floppies import units as floppy_units
             units = floppy_units(self)
+        elif self.is_waves:
+            from .akwf import units as wave_units
+            units = wave_units(self)
         else:
             units = (self._scan_dir() if self.is_dir else self._scan_roland() if self.is_roland
                      else self._scan_exb() if self.is_exb else [])
@@ -285,8 +296,14 @@ def library_items(library: Path) -> list[Path]:
 
 def set_name(source: str) -> str:
     """A source's image set and catalogue: 'Akai CDs', 'Emulator X CDs'; a
-    floppy or disk source is named as it is ('Akai Floppies', 'Emulator II Disks')."""
-    return source if source.casefold().endswith(("floppies", "disks")) else f"{source} CDs"
+    floppy, disk or waveform source is named as it is ('Akai Floppies',
+    'Emulator II Disks', 'AKWF Waveforms')."""
+    return source if is_collection_source(source) else f"{source} CDs"
+
+
+def is_collection_source(source: str) -> bool:
+    """A source of collections rather than CDs."""
+    return source.casefold().endswith(("floppies", "disks", "waveforms"))
 
 
 def _source(iso: str, sources: dict) -> str:
@@ -321,6 +338,8 @@ def unconfigured(config: Path, library: Path) -> list[Path]:
     known = {(library / d["iso"]).resolve() for d in cfg.get("disc", [])}
     items = library_items(library)
     for folder in cfg.get("sources", {}):
+        if (library / ".." / folder).resolve() in known:
+            continue                  # the whole folder is one disc (AKWF)
         if not (library / folder).exists():
             items += outside_items(library, folder)
     # An unpacked copy of a configured archive is not a disc of its own

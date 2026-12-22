@@ -14,7 +14,7 @@ from datetime import date
 from pathlib import Path
 
 from . import env  # noqa: F401
-from .catalog import Disc, set_name
+from .catalog import Disc, is_collection_source, set_name
 from sfm2samp.sheet import CSS as BASE_CSS, load_art, to_pdf  # noqa: E402
 
 e = html.escape
@@ -85,7 +85,7 @@ def akai_images(img_dir: Path) -> dict[str, str]:
 
 KIND = {"akai": "Akai S1000/S3000 CD", "e4b": "E-mu EOS CD", "eiii": "Emulator III CD",
         "akp": "Akai S5000/S6000 CD", "roland": "Roland S-700 CD",
-        "exb": "Emulator X library", "floppy": "Akai floppies"}
+        "exb": "Emulator X library", "floppy": "Akai floppies", "wave": "Single-cycle waveforms"}
 
 
 def collect(out: Path, images: Path, discs: list[Disc]) -> list[DiscPage]:
@@ -233,7 +233,7 @@ def render(pages: list[DiscPage], source: str) -> str:
   <h1>{e(set_name(source))} on hardware</h1>
   <div class="sub">{e(set_name(source))} reorganised for the E-mu E6400 Ultra and the Akai S6000 ·
     generated {date.today():%Y-%m-%d}</div>
-  <div class="stats"><div><b>{len(pages)}</b>{"collections" if source.casefold().endswith(("floppies", "disks")) else "CDs"}</div><div><b>{n_banks}</b>E-mu banks</div>
+  <div class="stats"><div><b>{len(pages)}</b>{"collections" if is_collection_source(source) else "CDs"}</div><div><b>{n_banks}</b>E-mu banks</div>
     <div><b>{n_prog:,}</b>Akai programs</div><div><b>{mb / 1024:.1f} GB</b>of samples</div></div>
   <div class="grid">{tiles}</div>
 </section>
@@ -307,6 +307,12 @@ def render(pages: list[DiscPage], source: str) -> str:
 
 def write_sheet(out: Path, images: Path, discs: list[Disc], dest: Path, source: str) -> Path:
     html_path = dest.with_suffix(".html")
-    html_path.write_text(render(collect(out, images, discs), source), encoding="utf-8")
+    pages = collect(out, images, discs)
+    if pages and pages[0].kind == KIND["wave"]:
+        from .wavesheet import render as render_waves
+        text = render_waves(pages, source)
+    else:
+        text = render(pages, source)
+    html_path.write_text(text, encoding="utf-8")
     to_pdf(html_path, dest)
     return dest

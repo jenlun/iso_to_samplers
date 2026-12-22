@@ -18,6 +18,7 @@ It reads:
 | E-mu Emulator X banks (.exb + SamplePool, as folders, .zip or .7z) | Proteus 2000, Vintage Keys, Virtuoso | `isosamp/exb.py`, read in place from archives. The E6400 gets native EOS voices (`isosamp/exb_e4.py`: 6-stage envelopes, filter types, cords, fades), the S6000 the model conversion. Presets larger than the sampler's RAM (3%) are trimmed to fit: fewer velocity layers, then mono, then a lower sample rate. See `docs/EMULATORX.md`. **Being tested on hardware**, see `tests/hardware/EMX_TEST.md` |
 | Akai floppy images: S900/S950 and S1000/S3000 (raw `.img`/`.akai`, HFE, Teledisk `.td0`; folders or a .zip of them) | PSL9000 and SL5000 factory libraries, home-made S900 disks | `isosamp/floppy.py` (containers and the floppy filesystem), `isosamp/s900.py` (S900 samples and programs), mpc2emu (S1000/S3000 programs). Disks without programs get programs made from their samples. See `docs/FLOPPIES.md` |
 | E-mu Emulator II banks (.eii) | The Emulator II library, 1,414 banks | `isosamp/eii.py`: a reverse-engineered reader (µ-law differential samples, voices, layered presets). See `docs/EMULATORII.md` |
+| Single-cycle waveforms (folders of short WAVs) | Adventure Kid Waveforms, 4,358 waves | `isosamp/akwf.py`: each wave becomes a preset with a starting patch chosen by category (envelopes, filter, vibrato), played from eight band-limited copies across the keyboard. The catalogue draws every waveform (`isosamp/wavesheet.py`). See `docs/AKWF.md` |
 
 > This is an unofficial tool. No audio is included, so you need your own discs. Back up your media before using images on hardware.
 
@@ -62,7 +63,7 @@ The library folder can contain:
 
 ### One set of images per source
 
-Each source (the CD's original format) gets its own set of images and its own catalogue, so you can load the Akai CDs, E-mu CDs, Roland CDs, Emulator X CDs, Akai Floppies and Emulator II Disks as separate sets of disks.
+Each source (the CD's original format) gets its own set of images and its own catalogue, so you can load the Akai CDs, E-mu CDs, Roland CDs, Emulator X CDs, Akai Floppies, Emulator II Disks and AKWF Waveforms as separate sets of disks.
 - The `[sources]` table in `discs.toml` maps library folders to sources: `AKAI/` to Akai, `EIII/` and `EIV/` to E-mu, and `Roland/` to Roland.
 - A source can sit beside the library: Emulator X banks are in `EmulatorX/` next to `ISO/`, so their `iso` paths start `../EmulatorX/`. Archives (`.zip`, `.7z`) are read in place, member by member; the library is only read.
 - A folder that the table does not list becomes a source of its own, named after the folder. A new format then needs only its own folder and a reader.
@@ -92,7 +93,7 @@ The whole library does not fit on one disk twice over, so `build` works through 
 
 ## The catalogue
 
-`isosamp sheet` makes one catalogue per source, `out/Akai CDs.pdf`, `out/E-mu CDs.pdf`, `out/Roland CDs.pdf`, `out/Emulator X CDs.pdf`, `out/Akai Floppies.pdf` and `out/Emulator II Disks.pdf`, which you can print and keep next to the samplers. Run it after `build`.
+`isosamp sheet` makes one catalogue per source, `out/Akai CDs.pdf`, `out/E-mu CDs.pdf`, `out/Roland CDs.pdf`, `out/Emulator X CDs.pdf`, `out/Akai Floppies.pdf`, `out/Emulator II Disks.pdf` and `out/AKWF Waveforms.pdf` (with every waveform drawn), which you can print and keep next to the samplers. Run it after `build`.
 - The first page is a cover with every CD's artwork, followed by a page showing which disk image holds which CD. In the PDF, each cover and disk-map entry links to that CD's page, and the artwork at the top of a CD's page links back.
 - Each CD then gets its own pages. Every category says which E-mu bank and Akai folder it is in.
 - Under each category is every original volume or bank, with its E-mu preset numbers and the names of the programs it became.
@@ -150,6 +151,7 @@ What has been played on the samplers so far, by ear:
 | Akai Floppies | S900/S950 disks play right. S1000/S3000 programs played at one pitch until the constant-pitch workaround above; rebuilt, to be re-tested | Being tested |
 | Akai CDs | Rebuilt with the constant-pitch workaround, to be tested | Not yet |
 | Emulator II Disks | Being tested | Not yet |
+| AKWF Waveforms | Not yet | Not yet |
 | E-mu CDs | Not yet | Not yet |
 
 By format:
@@ -180,6 +182,8 @@ isosamp/floppies.py a collection of floppies as one disc: sets, duplicates, unit
 isosamp/s900.py     S900/S950 samples and programs; programs made from sample-only disks
 isosamp/pitch.py    YIN pitch detection for samples with no pitch in their headers
 isosamp/eii.py      Emulator II banks
+isosamp/akwf.py     single-cycle waveforms: band-limited zones, starting patches
+isosamp/wavesheet.py the waveform set's catalogue
 ```
 
 ## Licence
