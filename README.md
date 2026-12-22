@@ -153,7 +153,7 @@ What has been played on the samplers so far, by ear:
 | Roland CDs | Sounds right | Sounds right |
 | Emulator X | Loads and plays | Being tested |
 | Akai Floppies | S900/S950 disks play right. S1000/S3000 programs played at one pitch until the constant-pitch workaround above; rebuilt, to be re-tested | Being tested |
-| Akai CDs | Rebuilt with the constant-pitch workaround, to be tested | Not yet |
+| Akai CDs | Rebuilt with the constant-pitch and loop-end workarounds, to be tested | Not yet |
 | Emulator II Disks | Being tested | Not yet |
 | AKWF Waveforms | Not yet | Not yet |
 | E-mu CDs | Not yet | Not yet |
