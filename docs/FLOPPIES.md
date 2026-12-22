@@ -27,6 +27,10 @@ The layouts are from akaiutil.
 - **Programs:** 70-byte keygroups, each with a key range, a soft and a loud sample split at the velocity switch (or at the crossfade's 50% point), tuning per sample, constant pitch and one-shot flags.
 - **Not carried:** no envelope or pan is decoded from an S900 program. Voices play at full level. A one-shot plays to its end, as on the S900.
 
+## S1000/S3000 programs
+
+These go through mpc2emu's S3000 program reader, with the samples looked up on the disk and then on the rest of its set. mpc2emu's reader marks every keygroup as constant pitch, which made the S1000 disks play one note on the E6400; isosamp reads the CP bytes from the raw program itself and clears the flag where the program doesn't set it (see the README, "Working around mpc2emu").
+
 ## Disks without programs
 
 Most home-made S900 disks hold samples only: 26,529 samples on 2,813 disks, and no programs. Each such disk gets programs made from its samples (`s900.auto_presets`). This works for S1000 sample disks too:

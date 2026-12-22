@@ -50,6 +50,8 @@ isosamp --images /Volumes/Media/Sounds/Hardware build emu --resume
 isosamp verify                # read everything back and check it
 isosamp sheet                 # out/<source> CDs.pdf: one printable catalogue per source
 isosamp --disc "Library 1" build akai   # just one disc
+isosamp --source "Akai CDs" build emu   # just one source's set (its source or set name;
+                              # an exact name wins over a part of one, so "Akai" is not "Akai Floppies")
 ```
 
 Discs are read from `/Volumes/Media/Sounds/ISO` when that folder exists, otherwise from `references/`; change it with `--library`.
@@ -129,6 +131,8 @@ Group names become E-mu bank names. A group that would go over `--bank-mb` (defa
 - Keys below 21 are dropped (that is the S6000's range).
 - Sample names are unique across the whole Akai output, so programs from different folders can be in memory together.
 
+**Working around mpc2emu: constant pitch.** mpc2emu's S1000/S3000 program reader marks every keygroup as constant pitch (`non_transpose`). It tests the CP1–CP4 bytes at offsets 132–135 on the parsed keygroup dict rather than the raw block, so every offset is filtered out and `all()` of nothing is true. The E6400 then plays every key at the sample's own pitch; the S6000 side never reads the flag. isosamp checks the raw program bytes itself (`extract.fix_constant_pitch`) and clears the flag unless a keygroup really has all four CP bytes set. This applies to the Akai CDs and the S1000/S3000 floppies. mpc2emu itself is left as it is.
+
 What the Akai side does **not** carry yet:
 - LFOs, modulation routings, velocity→filter and key→envelope. The program velocity sensitivity is a fixed default.
 - E-mu filter types other than low-pass.
@@ -137,7 +141,18 @@ The E-mu side carries most of these through mpc2emu.
 
 ## Hardware status
 
-Nothing here has been loaded on an E6400 Ultra or an S6000 yet.
+What has been played on the samplers so far, by ear:
+
+| Set | E6400 Ultra | S6000 |
+|---|---|---|
+| Roland CDs | Sounds right | Sounds right |
+| Emulator X | Loads and plays | Being tested |
+| Akai Floppies | S900/S950 disks play right. S1000/S3000 programs played at one pitch until the constant-pitch workaround above; rebuilt, to be re-tested | Being tested |
+| Akai CDs | Rebuilt with the constant-pitch workaround, to be tested | Not yet |
+| Emulator II Disks | Being tested | Not yet |
+| E-mu CDs | Not yet | Not yet |
+
+By format:
 
 | | |
 |---|---|
@@ -158,6 +173,13 @@ isosamp/emu_out.py  E4B banks
 isosamp/akai_out.py AKP programs + WAVs
 isosamp/verify.py   read-back checks
 isosamp/sheet.py    PDF catalogue
+isosamp/exb.py      Emulator X banks; RAM trimming (exb_e4.py: native EOS voices)
+isosamp/roland.py   Roland S-7xx discs
+isosamp/floppy.py   floppy containers (raw, HFE, Teledisk) and the Akai floppy filesystem
+isosamp/floppies.py a collection of floppies as one disc: sets, duplicates, units
+isosamp/s900.py     S900/S950 samples and programs; programs made from sample-only disks
+isosamp/pitch.py    YIN pitch detection for samples with no pitch in their headers
+isosamp/eii.py      Emulator II banks
 ```
 
 ## Licence
