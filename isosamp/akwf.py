@@ -19,9 +19,9 @@ at most an octave above its root (the last, up to key 127, a little more):
 
 A copy is made exactly with the FFT: harmonic h of the cycle goes to bin h*c
 of a 600-frame loop holding c cycles, and harmonics that would pass the
-Nyquist frequency at the zone's top key are left out. Every copy is the
-same 600 frames, looped end to end, and all are scaled together so the zones
-match in level.
+Nyquist frequency at the zone's top key are left out. Every copy is a
+600-frame loop with a few frames of itself on either side (PRE, POST), and
+all are scaled together so the zones match in level.
 
 **The starting patch** depends on the category (PROFILE): plucked, bass,
 pad, organ, wind or synth. Each has an amp envelope, a 4-pole low-pass filter
@@ -42,6 +42,12 @@ BASE_KEY = 38          # D2: one 600-frame cycle at 44.1 kHz is 73.5 Hz
 TUNE = -2              # cents: 73.5 Hz is D2 + 1.98 cents
 LEVELS = 8             # full band, then seven octave zones (the last runs to key 127)
 PEAK = 0.89
+# Frames around the loop. A sample that ends at its loop end makes the E6400's
+# interpolator read past it at every wrap (the bytes after the sample), which
+# is a burst of noise on every cycle. EOS's own imports pad: an E-mu-made AKWF
+# bank has 4 frames before the loop and 9 after. Here they are the cycle
+# itself, so whatever the interpolator reads around the loop is the waveform.
+PRE, POST = 4, 16
 
 # Category folder (after "AKWF_") -> display name; the numbered folders are
 # AKWF's unsorted waves, "Mixed 01" ... "Mixed 20".
@@ -232,6 +238,11 @@ def levels(cycle: np.ndarray) -> list[np.ndarray]:
     return [y * (PEAK / peak) for y in out]
 
 
+def padded(y: np.ndarray) -> np.ndarray:
+    """The loop with PRE frames of its end before it and POST of its start after."""
+    return np.concatenate([y[-PRE:], y, y[:POST]])
+
+
 def zones() -> list[tuple[int, int, int]]:
     """(lo key, hi key, root key) of each level."""
     z = [(0, BASE_KEY, BASE_KEY)]
@@ -279,11 +290,11 @@ def add_wave(ref: tuple[str, str, str], bank, log: list[str], source: str) -> in
     taken = {s.name for s in bank.samples}
     zl = []
     for k, (y, (lo, hi, root)) in enumerate(zip(levels(cycle), zones())):
-        pcm = np.clip(np.round(y * 32767), -32768, 32767).astype("<i2")
+        pcm = np.clip(np.round(padded(y) * 32767), -32768, 32767).astype("<i2")
         sn = _unique(f"{name[:13]} {k}", taken)
         bank.samples.append(SampleData(
             name=sn, data=pcm.tobytes(), sample_rate=44100, channels=pcm.shape[1], bit_depth=16,
-            loop_type=LoopType.FORWARD, loop_start=0, loop_end=CYCLE - 1, root_note=root))
+            loop_type=LoopType.FORWARD, loop_start=PRE, loop_end=PRE + CYCLE - 1, root_note=root))
         zl.append(ZoneMapping(sample_name=sn, lo_key=lo, hi_key=hi, root_key=root, fine_tune=TUNE))
     p = Preset(name=name, voices=[voice_for(profile(folder), zl)])
     p.source = source

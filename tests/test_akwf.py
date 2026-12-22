@@ -48,3 +48,13 @@ def test_names_and_profiles():
     assert akwf.category("AKWF_bw_squ") == "Square"
     assert akwf.profile("AKWF_epiano") == "pluck"
     assert akwf.profile("AKWF_bw_saw") == "synth"
+
+
+def test_padding_continues_the_loop():
+    y = akwf.levels(_saw())[3]
+    p = akwf.padded(y)
+    assert len(p) == akwf.PRE + akwf.CYCLE + akwf.POST
+    loop = p[akwf.PRE:akwf.PRE + akwf.CYCLE]
+    # one period everywhere: frame i equals frame i + CYCLE wherever both exist
+    assert np.allclose(p[:-akwf.CYCLE], p[akwf.CYCLE:])
+    assert np.allclose(loop, y)

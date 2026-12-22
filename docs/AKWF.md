@@ -30,7 +30,8 @@ So each waveform is turned into eight band-limited copies, one per zone:
 
 How the copies are made:
 - **Exact, by FFT:** harmonic *h* of the cycle goes to bin *h·c* of a 600-frame loop holding *c* cycles. A harmonic that would pass 22,050 Hz at the zone's top key is left out, and the DC offset is removed.
-- **Same size:** every copy is 600 frames, looped end to end. No zone is played more than an octave above its root, except the last, which is only a sine.
+- **Same size:** every copy is a 600-frame loop. No zone is played more than an octave above its root, except the last, which is only a sine.
+- **Padded:** each copy has 4 frames of its own end before the loop and 16 of its start after it, so the sample is 620 frames with the loop at 4–603. Without them, the E6400's interpolator reads past the end of the sample at every wrap, which is a burst of noise on every cycle: audible as distortion on most presets in the first build. EOS's own imports pad the same way. An E-mu-made AKWF bank on one of the E-mu CDs (`EIV/AKWF.dmg`) has 4 frames before the loop and 9 after.
 - **One level:** the copies are scaled together, to a peak of 0.89, so the zones match in level.
 
 ## Starting patches
