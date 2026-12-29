@@ -41,12 +41,23 @@ class Disc:
     # the source's discs as (path, loose), for duplicate floppies
     peers: list[tuple[str, bool]] = field(default_factory=list)
     loose: bool = False            # floppies: only the folder's own disks, not its subfolders
+    wav: dict = field(default_factory=dict)   # WAV sample CDs: [disc.wav] options (isosamp/wavcd.py)
     _vol: object = None
 
     @property
     def is_dir(self) -> bool:
         """An already extracted S5000/S6000 CD: folders of .AKP and .WAV."""
-        return self.path.is_dir() and not self.is_exb and not self.is_floppies and not self.is_waves
+        return (self.path.is_dir() and not self.is_exb and not self.is_floppies and not self.is_waves
+                and not self.is_wavcd)
+
+    @property
+    def is_wavcd(self) -> bool:
+        """A sample CD as folders of WAVs, its programs gone: isosamp/wavcd.py."""
+        if not hasattr(self, "_wavcd"):
+            from .wavcd import is_collection
+            self._wavcd = (not self.is_floppies and not self.is_waves and not self.is_exb
+                           and is_collection(self.path))
+        return self._wavcd
 
     @property
     def is_waves(self) -> bool:
@@ -90,7 +101,8 @@ class Disc:
 
     @property
     def volume(self):
-        if self.is_dir or self.is_roland or self.is_exb or self.is_floppies or self.is_waves:
+        if (self.is_dir or self.is_roland or self.is_exb or self.is_floppies or self.is_waves
+                or self.is_wavcd):
             return None
         if self._vol is None:
             cls = sniff(str(self.path))
@@ -165,6 +177,9 @@ class Disc:
         elif self.is_waves:
             from .akwf import units as wave_units
             units = wave_units(self)
+        elif self.is_wavcd:
+            from .wavcd import units as wavcd_units
+            units = wavcd_units(self)
         else:
             units = (self._scan_dir() if self.is_dir else self._scan_roland() if self.is_roland
                      else self._scan_exb() if self.is_exb else [])
@@ -258,7 +273,7 @@ def load_discs(config: Path, library: Path, only: list[str] | None = None) -> li
             raise ValueError(f"{d['iso']}: short name '{d['short']}' is over 16 characters")
         discs.append(Disc(
             iso=d["iso"], name=d["name"], short=d["short"], path=path,
-            merge=d.get("merge", "auto"), loose=d.get("loose", False),
+            merge=d.get("merge", "auto"), loose=d.get("loose", False), wav=d.get("wav", {}),
             rules=[(g, re.compile(rx)) for g, rx in d.get("groups", [])],
             skip=re.compile(d["skip"]) if d.get("skip") else None,
             art=config.parent / d["art"] if d.get("art") else None,

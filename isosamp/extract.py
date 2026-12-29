@@ -242,6 +242,9 @@ def units_bank(disc: Disc, units: list[Unit], name: str, log: list[str],
         elif u.kind == "wave":
             from .akwf import add_wave
             add_wave(u.ref, bank, log, u.key)
+        elif u.kind == "wavcd":
+            from .wavcd import add_preset
+            add_preset(u.ref, bank, log, u.key)
         elif u.kind == "roland":
             from .roland import add_patches
             add_patches(disc.path, [u.ref], bank, {s.name for s in bank.samples}, u.key, log)

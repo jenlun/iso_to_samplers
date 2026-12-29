@@ -20,6 +20,7 @@ It reads:
 | E-mu Emulator II banks (.eii) | The Emulator II library, 1,414 banks | `isosamp/eii.py`: a reverse-engineered reader (µ-law differential samples, voices, layered presets). See `docs/EMULATORII.md` |
 | Roland S-50/S-550/S-330/W-30 disks (720 KB `.out` floppy images, folders or .zip) and the L-CD1 library CD | Roland RSB and L-series libraries, user collections | `isosamp/s550.py`: 12-bit waves, tones and sub tones, the patch key map with its key modes, envelopes, filter and LFO. Disks repeating another disk's waves are left out. See `docs/ROLAND_S550.md` |
 | Single-cycle waveforms (folders of short WAVs) | Adventure Kid Waveforms, 4,358 waves | `isosamp/akwf.py`: each wave becomes a preset with a starting patch chosen by category (envelopes, filter, vibrato), played from eight band-limited copies across the keyboard. The catalogue draws every waveform (`isosamp/wavesheet.py`). See `docs/AKWF.md` |
+| Sample CDs ripped to WAV (folders of WAVs, programs gone) | Mellotron Archive, Optigan, Fairlight CMI, Wizoo Powered series, Xsample, Synthworx | `isosamp/wavcd.py`: presets rebuilt from the WAVs' `smpl` roots and loops and their names: multisamples split between roots, kits of one-shots, velocity layers from P/M/F names, L/R pairs joined into stereo, pitch measured where nothing else tells. See `docs/WAVCD.md` |
 
 > This is an unofficial tool. No audio is included, so you need your own discs. Back up your media before using images on hardware.
 
@@ -66,7 +67,7 @@ The library folder can contain:
 
 ### One set of images per source
 
-Each source (the CD's original format) gets its own set of images and its own catalogue, so you can load the Akai CDs, E-mu CDs, Roland CDs, Emulator X CDs, Akai Floppies, Emulator II Disks, Roland Floppies and AKWF Waveforms as separate sets of disks.
+Each source (the CD's original format) gets its own set of images and its own catalogue, so you can load the Akai CDs, E-mu CDs, Roland CDs, Emulator X CDs, Akai Floppies, Emulator II Disks, Roland Floppies, AKWF Waveforms and the WAV sample CDs (Vintage Instruments, Wizoo, Xsample and Synth CDs) as separate sets of disks.
 - The `[sources]` table in `discs.toml` maps library folders to sources: `AKAI/` to Akai, `EIII/` and `EIV/` to E-mu, and `Roland/` to Roland.
 - A source can sit beside the library: Emulator X banks are in `EmulatorX/` next to `ISO/`, so their `iso` paths start `../EmulatorX/`. Archives (`.zip`, `.7z`) are read in place, member by member; the library is only read.
 - A folder that the table does not list becomes a source of its own, named after the folder. A new format then needs only its own folder and a reader.
@@ -96,7 +97,7 @@ The whole library does not fit on one disk twice over, so `build` works through 
 
 ## The catalogue
 
-`isosamp sheet` makes one catalogue per source, `out/Akai CDs.pdf`, `out/E-mu CDs.pdf`, `out/Roland CDs.pdf`, `out/Emulator X CDs.pdf`, `out/Akai Floppies.pdf`, `out/Emulator II Disks.pdf`, `out/Roland Floppies.pdf` and `out/AKWF Waveforms.pdf` (with every waveform drawn; published with its banks at [akwf-samplers](https://github.com/jenlun/akwf-samplers)), which you can print and keep next to the samplers. Run it after `build`.
+`isosamp sheet` makes one catalogue per source, `out/Akai CDs.pdf`, `out/E-mu CDs.pdf`, `out/Roland CDs.pdf`, `out/Emulator X CDs.pdf`, `out/Akai Floppies.pdf`, `out/Emulator II Disks.pdf`, `out/Roland Floppies.pdf`, `out/Vintage Instruments CDs.pdf`, `out/Wizoo CDs.pdf`, `out/Xsample CDs.pdf`, `out/Synth CDs.pdf` and `out/AKWF Waveforms.pdf` (with every waveform drawn; published with its banks at [akwf-samplers](https://github.com/jenlun/akwf-samplers)), which you can print and keep next to the samplers. Run it after `build`.
 - The first page is a cover with every CD's artwork, followed by a page showing which disk image holds which CD. In the PDF, each cover and disk-map entry links to that CD's page, and the artwork at the top of a CD's page links back.
 - Each CD then gets its own pages. Every category says which E-mu bank and Akai folder it is in.
 - Under each category is every original volume or bank, with its E-mu preset numbers and the names of the programs it became.
@@ -158,6 +159,7 @@ What has been played on the samplers so far, by ear:
 | Emulator II Disks | Being tested | Not yet |
 | AKWF Waveforms | Not yet | Not yet |
 | Roland Floppies | Not yet | Not yet |
+| Vintage Instruments, Wizoo, Xsample, Synth CDs | Not yet | Not yet |
 | E-mu CDs | Not yet | Not yet |
 
 By format:
@@ -191,6 +193,7 @@ isosamp/eii.py      Emulator II banks
 isosamp/s550.py     Roland S-50/S-550/S-330 disks and the L-CD1 CD
 isosamp/akwf.py     single-cycle waveforms: band-limited zones, starting patches
 isosamp/wavesheet.py the waveform set's catalogue
+isosamp/wavcd.py    sample CDs as WAVs: sounds, roots and key maps from smpl chunks and names
 ```
 
 ## Licence

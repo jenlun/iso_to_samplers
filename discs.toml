@@ -1728,3 +1728,217 @@ short = "S-550 Coll 2"
 iso = "../Roland sound disks/S-550_Samples.zip"
 name = "S-550 Samples"
 short = "S-550 Samples"
+
+# ── Sample CDs as WAVs (CD rips, programs gone): isosamp/wavcd.py ───────────
+# A folder of folders of WAVs; presets are rebuilt from the smpl chunks and
+# the names. Each disc names its source (one per brand or kind), as they all
+# sit in one library folder. [disc.wav] family = a regex whose group 1 is the
+# sound a file belongs to; kit = true lays every sound out as a kit.
+# skipped: Mike Pinder - Mellotron (the same files as Mellotron Archive CD)
+# skipped: InVision Interactive - Keith Emerson - The Most Dangerous Synth and
+#          Organ (the same files as Keith Emerson C3 Invasion)
+
+# Vintage Instruments
+[[disc]]
+iso = "../Sample CDs WAV/ARP Solina"
+name = "ARP Solina"
+short = "ARP Solina"
+source = "Vintage Instruments"
+
+[[disc]]
+iso = "../Sample CDs WAV/Ensoniq Mirage"
+name = "Ensoniq Mirage"
+short = "Mirage"
+source = "Vintage Instruments"
+# "SYNTH_34-2L-5": disk SYNTH_34, sound 2 of the lower half, wavesample 5.
+# Nothing says which keys a wavesample had: one kit per disk.
+wav = { family = '^(.*?)-\d+[LU]-\d+$', kit = true }
+
+[[disc]]
+iso = "../Sample CDs WAV/Fairlight CMI"
+name = "Fairlight CMI"
+short = "Fairlight CMI"
+source = "Vintage Instruments"
+
+[[disc]]
+iso = "../Sample CDs WAV/Fairlight II Famous WAVE"
+name = "Fairlight II Famous Disks"
+short = "Fairlight II"
+source = "Vintage Instruments"
+
+[[disc]]
+iso = "../Sample CDs WAV/Big Fish Audio - First Call Vintage Keyboards"
+name = "First Call Vintage Keyboards"
+short = "First Call Keys"
+source = "Vintage Instruments"
+
+[[disc]]
+iso = "../Sample CDs WAV/ILIO - Propeller Islands Cathedral Organ"
+name = "Propeller Islands Cathedral Organ"
+short = "Cathedral Organ"
+source = "Vintage Instruments"
+
+[[disc]]
+iso = "../Sample CDs WAV/ILIO - Propeller Island Legendary M400"
+name = "Propeller Island Legendary M400"
+short = "M400 Mellotron"
+source = "Vintage Instruments"
+
+[[disc]]
+iso = "../Sample CDs WAV/Keith Emerson C3 Invasion"
+name = "Keith Emerson C3 Invasion"
+short = "Emerson C3"
+source = "Vintage Instruments"
+
+[[disc]]
+iso = "../Sample CDs WAV/Mellotron Archive CD"
+name = "Mellotron Archive"
+short = "Mellotron"
+source = "Vintage Instruments"
+
+[[disc]]
+iso = "../Sample CDs WAV/Optigan - The Official Orchestron"
+name = "Optigan Official Orchestron"
+short = "Optigan"
+source = "Vintage Instruments"
+
+[[disc]]
+iso = "../Sample CDs WAV/Wurlitzer EP200"
+name = "Wurlitzer EP200"
+short = "Wurlitzer EP200"
+source = "Vintage Instruments"
+
+# Wizoo
+[[disc]]
+iso = "../Sample CDs WAV/Wizoo - Platinum 24 Electronic"
+name = "Wizoo Platinum 24 Electronic"
+short = "Platinum 24"
+source = "Wizoo"
+
+[[disc]]
+iso = "../Sample CDs WAV/Wizoo - Powered DX"
+name = "Wizoo Powered DX"
+short = "Powered DX"
+source = "Wizoo"
+
+[[disc]]
+iso = "../Sample CDs WAV/Wizoo - Powered Nord"
+name = "Wizoo Powered Nord"
+short = "Powered Nord"
+source = "Wizoo"
+
+[[disc]]
+iso = "../Sample CDs WAV/Wizoo - Powered Wave"
+name = "Wizoo Powered Wave"
+short = "Powered Wave"
+source = "Wizoo"
+
+# Xsample
+[[disc]]
+iso = "../Sample CDs WAV/Xsample VOL-1"
+name = "Xsample Vol. 1"
+short = "Xsample 1"
+source = "Xsample"
+
+[[disc]]
+iso = "../Sample CDs WAV/Xsample VOL-2"
+name = "Xsample Vol. 2"
+short = "Xsample 2"
+source = "Xsample"
+
+[[disc]]
+iso = "../Sample CDs WAV/Xsample VOL-3"
+name = "Xsample Vol. 3"
+short = "Xsample 3"
+source = "Xsample"
+
+[[disc]]
+iso = "../Sample CDs WAV/Xsample VOL-4"
+name = "Xsample Vol. 4"
+short = "Xsample 4"
+source = "Xsample"
+
+[[disc]]
+iso = "../Sample CDs WAV/Xsample VOL-5"
+name = "Xsample Vol. 5"
+short = "Xsample 5"
+source = "Xsample"
+
+[[disc]]
+iso = "../Sample CDs WAV/Xsample VOL-6"
+name = "Xsample Vol. 6"
+short = "Xsample 6"
+source = "Xsample"
+
+[[disc]]
+iso = "../Sample CDs WAV/Xsample VOL-7"
+name = "Xsample Vol. 7"
+short = "Xsample 7"
+source = "Xsample"
+
+[[disc]]
+iso = "../Sample CDs WAV/Xsample VOL-8"
+name = "Xsample Vol. 8"
+short = "Xsample 8"
+source = "Xsample"
+
+[[disc]]
+iso = "../Sample CDs WAV/Xsample VOL-9"
+name = "Xsample Vol. 9"
+short = "Xsample 9"
+source = "Xsample"
+
+# Synths
+[[disc]]
+iso = "../Sample CDs WAV/Back In Time Records - Big Bang"
+name = "Back In Time Big Bang"
+short = "Big Bang"
+source = "Synth"
+
+[[disc]]
+iso = "../Sample CDs WAV/Back In Time Records - Korg Universe VOL-1"
+name = "Back In Time Korg Universe 1"
+short = "Korg Universe 1"
+source = "Synth"
+
+[[disc]]
+iso = "../Sample CDs WAV/CMP - Analogon"
+name = "CMP Analogon"
+short = "Analogon"
+source = "Synth"
+
+[[disc]]
+iso = "../Sample CDs WAV/Masterbits - Vintage Voltage"
+name = "Masterbits Vintage Voltage"
+short = "Vintage Voltage"
+source = "Synth"
+
+[[disc]]
+iso = "../Sample CDs WAV/Roland JV 2080"
+name = "Roland JV-2080"
+short = "JV-2080"
+source = "Synth"
+
+[[disc]]
+iso = "../Sample CDs WAV/Soli-Music - World of Synthesizers VOL-1"
+name = "World of Synthesizers 1"
+short = "World of Synths"
+source = "Synth"
+
+[[disc]]
+iso = "../Sample CDs WAV/Big Fish Audio - Synclav FM"
+name = "Synclav FM"
+short = "Synclav FM"
+source = "Synth"
+
+[[disc]]
+iso = "../Sample CDs WAV/Synthworx - Access Virus B"
+name = "Synthworx Access Virus B"
+short = "Virus B"
+source = "Synth"
+
+[[disc]]
+iso = "../Sample CDs WAV/Synthworx - Korg MS-2000"
+name = "Synthworx Korg MS-2000"
+short = "MS-2000"
+source = "Synth"
