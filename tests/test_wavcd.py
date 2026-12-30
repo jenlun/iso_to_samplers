@@ -111,3 +111,19 @@ def test_stereo_pairs_and_preset(tmp_path):
     assert s.loop_type == LoopType.FORWARD and (s.loop_start, s.loop_end) == (10, 3999)
     z = bank.presets[0].voices[0].zones
     assert [(x.lo_key, x.hi_key, x.root_key) for x in z] == [(0, 66, 60), (67, 127, 72)]
+
+
+def test_a_program_anywhere_is_not_a_wav_cd(tmp_path):
+    import struct
+    from isosamp.wavcd import is_collection
+    def wav(p, frames):
+        data = bytes(2 * frames)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(b"RIFF" + struct.pack("<I", 36 + len(data)) + b"WAVEfmt "
+                      + struct.pack("<IHHIIHH", 16, 1, 1, 44100, 88200, 2, 16)
+                      + b"data" + struct.pack("<I", len(data)) + data)
+    wav(tmp_path / "A Kick" / "kick.wav", 10000)    # sorts before the programs
+    assert is_collection(tmp_path)
+    (tmp_path / "Z Kit").mkdir()
+    (tmp_path / "Z Kit" / "kit.akp").write_bytes(b"RIFF")
+    assert not is_collection(tmp_path)

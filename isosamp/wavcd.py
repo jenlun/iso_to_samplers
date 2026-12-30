@@ -512,12 +512,15 @@ def is_collection(path: Path) -> bool:
     if not path.is_dir():
         return False
     from .akwf import _frames
+    files = list(path.rglob("*"))
+    # a program anywhere makes it a CD with programs, even if folders of
+    # plain WAVs come first (Akai S6000 CD-ROM 3 and 5, World Sounds)
+    if any(p.suffix.lower() in (".akp", ".exb", ".e4b", ".img", ".hfe", ".eii", ".out")
+           for p in files):
+        return False
     n = 0
-    for p in path.rglob("*"):
-        s = p.suffix.lower()
-        if s in (".akp", ".exb", ".e4b", ".img", ".hfe", ".eii", ".out"):
-            return False
-        if s == ".wav" and not p.name.startswith("."):
+    for p in files:
+        if p.suffix.lower() == ".wav" and not p.name.startswith("."):
             if _frames(p) > 4096:
                 return True
             n += 1
