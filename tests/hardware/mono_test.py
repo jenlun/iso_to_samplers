@@ -59,7 +59,7 @@ def early_loop(presets, by):
 
 
 def main() -> None:
-    banks = [one_preset("Emulator Standards", "MBIRA FIXED", early_loop),
+    banks = [one_preset("EIII Vol. 1 Emulator Standards", "MBIRA FIXED", early_loop),
              one_preset("Wizoo Powered Nord", "WAV CD", lambda ps, by: ps[0])]
     KEEP.mkdir(parents=True, exist_ok=True)
     OUT.parent.mkdir(parents=True, exist_ok=True)

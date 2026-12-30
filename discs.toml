@@ -23,6 +23,8 @@
 # <images>/<source> CDs/{emu,akai}/ and out/<source> CDs.pdf. The key is the
 # library folder (the first part of iso). A folder not listed here becomes a
 # source named after the folder.
+in_order = ["E-mu"]   # these sources keep the order listed below (else by name)
+
 [sources]
 AKAI = "Akai"
 EIII = "E-mu"
@@ -141,26 +143,15 @@ groups = [
 
 # ── E-mu CDs (EOS E4B and Emulator III banks on an EMU3 disc) ───────────────
 
-[[disc]]
-iso = "EIV/Producer Series Vol. 1 - Studio Essentials.iso"
-name = "E-mu Studio Essentials"
-art = "art/studio-essentials.jpg"
-short = "Studio Essntl"
-# Folders are kept as groups; the many one-preset banks merge into a few.
-
-[[disc]]
-iso = "EIV/Producer Series Vol. 8 - Platinum Phatt (CD 1).iso"
-name = "E-mu Platinum Phatt 1"
-art = "art/platinum-phatt-1.jpg"
-short = "PlatinumPhatt1"
-merge = false
-groups = [["Platinum Phatt", "^PlatinumPhattCD1/"]]
+# In volume order by series: Emulator III Vol. 1-17 (E3-), Producer Series
+# Vol. 1-8 (PS-), Formula 4000 Vol. 1-5 (F4-), then the unnumbered discs.
+# Discs go onto the images in this order, so HD1 starts with EIII Vol. 1.
 
 [[disc]]
 iso = "EIII/Vol. 1 - Emulator Standards.iso"
-name = "Emulator Standards"
+name = "EIII Vol. 1 Emulator Standards"
 art = "art/emulator-standards.jpg"
-short = "EmuStandards"
+short = "E3-01 EmuStds"
 skip = "E-mu Banks 1-44"
 groups = [
   ["Strings", "Arco|Violin|Strings"],
@@ -174,13 +165,230 @@ groups = [
 ]
 
 [[disc]]
+iso = "EIII/Vol. 2 - More Emulator Standards.iso"
+name = "EIII Vol. 2 More Emulator Standards"
+art = "art/more-emulator-standards.jpg"
+short = "E3-02 MoreEmuStd"
+
+[[disc]]
+iso = "EIII/Vol. 3 - Orchestral.iso"
+name = "EIII Vol. 3 Orchestral"
+art = "art/emu-orchestral.jpg"
+short = "E3-03 Orchestral"
+
+[[disc]]
+iso = "EIII/Vol. 4 - Sound FX.iso"
+name = "EIII Vol. 4 Sound FX"
+art = "art/emu-sound-fx.jpg"
+short = "E3-04 Sound FX"
+
+[[disc]]
+iso = "EIII/Vol. 5 - World Instruments.iso"
+name = "EIII Vol. 5 World Instruments"
+art = "art/emu-world-instruments.jpg"
+short = "E3-05 World Inst"
+
+[[disc]]
+iso = "EIII/Vol. 6 - World PercussionEnsembles.iso"
+name = "EIII Vol. 6 World Percussion Ensembles"
+art = "art/emu-world-percussion.jpg"
+short = "E3-06 World Perc"
+
+[[disc]]
 iso = "EIII/Vol. 7 - E-mu Classics.iso"
-name = "E-mu Classics"
+name = "EIII Vol. 7 E-mu Classics"
 art = "art/emu-classics.jpg"
-short = "E-mu Classics"
+short = "E3-07 Classics"
 merge = false
 skip = "EmuClassic$"
 groups = [["E-mu Classics", "."]]
+
+[[disc]]
+iso = "EIII/Vol. 8 - Vintage.iso"
+name = "EIII Vol. 8 Vintage"
+art = "art/emu-vintage.jpg"
+short = "E3-08 Vintage"
+
+[[disc]]
+iso = "EIII/Vol. 9 - Psychic Horns.iso"
+name = "EIII Vol. 9 Psychic Horns"
+art = "art/emu-psychic-horns.jpg"
+short = "E3-09 PsychHorns"
+
+[[disc]]
+iso = "EIII/Vol. 10 - Elements of Sound 1MB.iso"
+name = "EIII Vol. 10 Elements of Sound 1MB"
+art = "art/emu-elements-1mb.jpg"
+short = "E3-10 Elem 1MB"
+
+[[disc]]
+iso = "EIII/Vol. 11 - Elements of Sound 2MB.iso"
+name = "EIII Vol. 11 Elements of Sound 2MB"
+art = "art/emu-elements-2mb.jpg"
+short = "E3-11 Elem 2MB"
+
+[[disc]]
+iso = "EIII/Vol. 12 - ESI-32 150MB Production Soundset 1 & 2 (CD 1).iso"
+name = "EIII Vol. 12 ESI-32 Production Soundset 1"
+art = "art/esi32-production.jpg"
+short = "E3-12 ESIProd 1"
+
+[[disc]]
+iso = "EIII/Vol. 12 - ESI-32 150MB Production Soundset 1 & 2 (CD 2).iso"
+name = "EIII Vol. 12 ESI-32 Production Soundset 2"
+art = "art/esi32-production.jpg"
+short = "E3-12 ESIProd 2"
+
+[[disc]]
+iso = "EIII/Vol. 13 - Dance 2000.iso"
+name = "EIII Vol. 13 Dance 2000"
+art = "art/emu-dance-2000.jpg"
+short = "E3-13 Dance 2000"
+
+[[disc]]
+iso = "EIII/Vol. 14 - ESI-32 General Midi Collection.iso"
+name = "EIII Vol. 14 ESI-32 General MIDI Collection"
+art = "art/esi32-gm.jpg"
+short = "E3-14 ESI GM"
+
+[[disc]]
+iso = "EIII/Vol. 15 - Bass Collection (Dan Dean Productions).iso"
+name = "EIII Vol. 15 Dan Dean Bass Collection"
+art = "art/dan-dean-bass.jpg"
+short = "E3-15 Dean Bass"
+
+[[disc]]
+iso = "EIII/Vol. 16 - Twenty Six Studio Drum Kits and Percussion ESI-32 (aka Ditto Drums).iso"
+name = "EIII Vol. 16 Twenty Six Studio Drum Kits (Ditto Drums)"
+art = "art/ditto-drums.jpg"
+short = "E3-16 DittoDrums"
+
+[[disc]]
+iso = "EIII/Vol. 17 - Heavy Guitars.iso"
+name = "EIII Vol. 17 Heavy Guitars"
+art = "art/emu-heavy-guitars.jpg"
+short = "E3-17 HeavyGtrs"
+
+[[disc]]
+iso = "EIV/Producer Series Vol. 1 - Studio Essentials.iso"
+name = "Producer Series Vol. 1 Studio Essentials"
+art = "art/studio-essentials.jpg"
+short = "PS-1 StudioEss"
+# Folders are kept as groups; the many one-preset banks merge into a few.
+
+[[disc]]
+iso = "EIV/Producer Series Vol. 2 - More Studio Essentials.ISO"
+name = "Producer Series Vol. 2 More Studio Essentials"
+art = "art/more-studio-essentials.jpg"
+short = "PS-2 MoreStudEss"
+
+[[disc]]
+iso = "EIV/Producer Series Vol. 3 - Hollywood Sound Effects.iso"
+name = "Producer Series Vol. 3 Hollywood Sound Effects"
+art = "art/hollywood-sfx.jpg"
+short = "PS-3 HollywdSFX"
+
+[[disc]]
+iso = "EIV/Producer Series Vol. 4 - Denny Jaeger Private.iso"
+name = "Producer Series Vol. 4 Denny Jaeger Private Collection"
+art = "art/denny-jaeger.jpg"
+short = "PS-4 DennyJaeger"
+
+[[disc]]
+iso = "EIV/Producer Series Vol. 5 - 3-D Audio Collection.iso"
+name = "Producer Series Vol. 5 3-D Audio Collection"
+art = "art/3d-audio.jpg"
+short = "PS-5 3-D Audio"
+
+[[disc]]
+iso = "EIV/Producer Series Vol. 6 - Analogia Project (CD 1).iso"
+name = "Producer Series Vol. 6 Analogia Project 1"
+art = "art/analogia.jpg"
+short = "PS-6 Analogia 1"
+
+[[disc]]
+iso = "EIV/Producer Series Vol. 6 - Analogia Project (CD 2).iso"
+name = "Producer Series Vol. 6 Analogia Project 2"
+art = "art/analogia.jpg"
+short = "PS-6 Analogia 2"
+
+[[disc]]
+iso = "EIV/Producer Series Vol. 7 - Old World Instruments (CD 1).iso"
+name = "Producer Series Vol. 7 Old World Instruments 1"
+art = "art/old-world.jpg"
+short = "PS-7 OldWorld 1"
+
+[[disc]]
+iso = "EIV/Producer Series Vol. 7 - Old World Instruments (CD 2).iso"
+name = "Producer Series Vol. 7 Old World Instruments 2"
+art = "art/old-world.jpg"
+short = "PS-7 OldWorld 2"
+
+[[disc]]
+iso = "EIV/Producer Series Vol. 8 - Platinum Phatt (CD 1).iso"
+name = "Producer Series Vol. 8 Platinum Phatt 1"
+art = "art/platinum-phatt-1.jpg"
+short = "PS-8 PlatPhatt 1"
+merge = false
+groups = [["Platinum Phatt", "^PlatinumPhattCD1/"]]
+
+[[disc]]
+iso = "EIV/Producer Series Vol. 8 - Platinum Phatt (CD 2).iso"
+name = "Producer Series Vol. 8 Platinum Phatt 2"
+art = "art/platinum-phatt-1.jpg"
+short = "PS-8 PlatPhatt 2"
+
+[[disc]]
+iso = "EIV/E-MU Formula 4000 Series Vol. 1 - Hip Hop Nation.iso"
+name = "Formula 4000 Vol. 1 Hip Hop Nation"
+art = "art/formula-hip-hop-nation.jpg"
+short = "F4-1 HipHopNatn"
+
+[[disc]]
+iso = "EIV/E-MU Formula 4000 Series Vol. 2 - Techno Trance.iso"
+name = "Formula 4000 Vol. 2 Techno Trance"
+art = "art/formula-techno-trance.jpg"
+short = "F4-2 TechnoTrnc"
+
+[[disc]]
+iso = "EIV/E-MU Formula 4000 Series Vol. 3 - Analog Odyssey.iso"
+name = "Formula 4000 Vol. 3 Analog Odyssey"
+art = "art/formula-analog-odyssey.jpg"
+short = "F4-3 AnalogOdys"
+
+[[disc]]
+iso = "EIV/E-MU Formula 4000 Series Vol. 4 - Earth Tones.iso"
+name = "Formula 4000 Vol. 4 Earth Tones"
+art = "art/formula-earth-tones.jpg"
+short = "F4-4 EarthTones"
+
+[[disc]]
+iso = "EIV/E-MU Formula 4000 Series Vol. 5 - Protozoa.iso"
+name = "Formula 4000 Vol. 5 Protozoa"
+art = "art/formula-protozoa.jpg"
+short = "F4-5 Protozoa"
+
+[[disc]]
+iso = "EIV/E-MU Millenium Synths.iso"
+name = "E-mu Millennium Synths"
+art = "art/millennium-synths.jpg"
+short = "Millenium Synth"
+
+[[disc]]
+iso = "EIV/E-mu E4 Ultra Production Set Backup (CD-130).iso"
+name = "E4 Ultra Production Set"
+short = "E4U ProdSet"
+
+[[disc]]
+iso = "EIV/E-mu Emulator Production Set (CD-101).iso"
+name = "Emulator Production Set"
+short = "Emulator ProdSet"
+
+[[disc]]
+iso = "EIV/AKWF.dmg"
+name = "AKWF Single-Cycle Waveforms"
+short = "AKWF Waveforms"
+
 
 # ── Added with the full library (names and grouping automatic; refine as needed) ──
 
@@ -596,207 +804,6 @@ iso = "AKAI/Spectrasonics Metamorphosis CD3.iso"
 name = "Metamorphosis 3"
 art = "art/metamorphosis.jpg"
 short = "Metamorphosis 3"
-
-[[disc]]
-iso = "EIII/Vol. 2 - More Emulator Standards.iso"
-name = "More Emulator Standards"
-art = "art/more-emulator-standards.jpg"
-short = "More Emu Stds"
-
-[[disc]]
-iso = "EIII/Vol. 3 - Orchestral.iso"
-name = "E-mu Orchestral"
-art = "art/emu-orchestral.jpg"
-short = "EIII Orchestral"
-
-[[disc]]
-iso = "EIII/Vol. 4 - Sound FX.iso"
-name = "E-mu Sound FX"
-art = "art/emu-sound-fx.jpg"
-short = "EIII Sound FX"
-
-[[disc]]
-iso = "EIII/Vol. 5 - World Instruments.iso"
-name = "E-mu World Instruments"
-art = "art/emu-world-instruments.jpg"
-short = "World Instrmnts"
-
-[[disc]]
-iso = "EIII/Vol. 6 - World PercussionEnsembles.iso"
-name = "E-mu World Percussion Ensembles"
-art = "art/emu-world-percussion.jpg"
-short = "World Perc Ens"
-
-[[disc]]
-iso = "EIII/Vol. 8 - Vintage.iso"
-name = "E-mu Vintage"
-art = "art/emu-vintage.jpg"
-short = "EIII Vintage"
-
-[[disc]]
-iso = "EIII/Vol. 9 - Psychic Horns.iso"
-name = "E-mu Psychic Horns"
-art = "art/emu-psychic-horns.jpg"
-short = "Psychic Horns"
-
-[[disc]]
-iso = "EIII/Vol. 10 - Elements of Sound 1MB.iso"
-name = "E-mu Elements of Sound 1MB"
-art = "art/emu-elements-1mb.jpg"
-short = "Elements 1MB"
-
-[[disc]]
-iso = "EIII/Vol. 11 - Elements of Sound 2MB.iso"
-name = "E-mu Elements of Sound 2MB"
-art = "art/emu-elements-2mb.jpg"
-short = "Elements 2MB"
-
-[[disc]]
-iso = "EIII/Vol. 12 - ESI-32 150MB Production Soundset 1 & 2 (CD 1).iso"
-name = "ESI-32 Production Soundset 1"
-art = "art/esi32-production.jpg"
-short = "ESI ProdSet 1"
-
-[[disc]]
-iso = "EIII/Vol. 12 - ESI-32 150MB Production Soundset 1 & 2 (CD 2).iso"
-name = "ESI-32 Production Soundset 2"
-art = "art/esi32-production.jpg"
-short = "ESI ProdSet 2"
-
-[[disc]]
-iso = "EIII/Vol. 13 - Dance 2000.iso"
-name = "E-mu Dance 2000"
-art = "art/emu-dance-2000.jpg"
-short = "Dance 2000"
-
-[[disc]]
-iso = "EIII/Vol. 14 - ESI-32 General Midi Collection.iso"
-name = "ESI-32 General MIDI Collection"
-art = "art/esi32-gm.jpg"
-short = "ESI GM Collectn"
-
-[[disc]]
-iso = "EIII/Vol. 15 - Bass Collection (Dan Dean Productions).iso"
-name = "Dan Dean Bass Collection"
-art = "art/dan-dean-bass.jpg"
-short = "Dan Dean Bass"
-
-[[disc]]
-iso = "EIII/Vol. 16 - Twenty Six Studio Drum Kits and Percussion ESI-32 (aka Ditto Drums).iso"
-name = "Twenty Six Studio Drum Kits (Ditto Drums)"
-art = "art/ditto-drums.jpg"
-short = "Ditto Drums"
-
-[[disc]]
-iso = "EIII/Vol. 17 - Heavy Guitars.iso"
-name = "E-mu Heavy Guitars"
-art = "art/emu-heavy-guitars.jpg"
-short = "Heavy Guitars"
-
-[[disc]]
-iso = "EIV/AKWF.dmg"
-name = "AKWF Single-Cycle Waveforms"
-short = "AKWF Waveforms"
-
-[[disc]]
-iso = "EIV/E-MU Formula 4000 Series Vol. 1 - Hip Hop Nation.iso"
-name = "Formula 4000 Hip Hop Nation"
-art = "art/formula-hip-hop-nation.jpg"
-short = "Hip Hop Nation"
-
-[[disc]]
-iso = "EIV/E-MU Formula 4000 Series Vol. 2 - Techno Trance.iso"
-name = "Formula 4000 Techno Trance"
-art = "art/formula-techno-trance.jpg"
-short = "Techno Trance"
-
-[[disc]]
-iso = "EIV/E-MU Formula 4000 Series Vol. 3 - Analog Odyssey.iso"
-name = "Formula 4000 Analog Odyssey"
-art = "art/formula-analog-odyssey.jpg"
-short = "Analog Odyssey"
-
-[[disc]]
-iso = "EIV/E-MU Formula 4000 Series Vol. 4 - Earth Tones.iso"
-name = "Formula 4000 Earth Tones"
-art = "art/formula-earth-tones.jpg"
-short = "F4000 EarthTone"
-
-[[disc]]
-iso = "EIV/E-MU Formula 4000 Series Vol. 5 - Protozoa.iso"
-name = "Formula 4000 Protozoa"
-art = "art/formula-protozoa.jpg"
-short = "Protozoa"
-
-[[disc]]
-iso = "EIV/E-MU Millenium Synths.iso"
-name = "E-mu Millennium Synths"
-art = "art/millennium-synths.jpg"
-short = "Millenium Synth"
-
-[[disc]]
-iso = "EIV/E-mu E4 Ultra Production Set Backup (CD-130).iso"
-name = "E4 Ultra Production Set"
-short = "E4U ProdSet"
-
-[[disc]]
-iso = "EIV/E-mu Emulator Production Set (CD-101).iso"
-name = "Emulator Production Set"
-short = "Emulator ProdSet"
-
-[[disc]]
-iso = "EIV/Producer Series Vol. 2 - More Studio Essentials.ISO"
-name = "E-mu More Studio Essentials"
-art = "art/more-studio-essentials.jpg"
-short = "More StudioEss"
-
-[[disc]]
-iso = "EIV/Producer Series Vol. 3 - Hollywood Sound Effects.iso"
-name = "E-mu Hollywood Sound Effects"
-art = "art/hollywood-sfx.jpg"
-short = "Hollywood SFX"
-
-[[disc]]
-iso = "EIV/Producer Series Vol. 4 - Denny Jaeger Private.iso"
-name = "Denny Jaeger Private Collection"
-art = "art/denny-jaeger.jpg"
-short = "Denny Jaeger"
-
-[[disc]]
-iso = "EIV/Producer Series Vol. 5 - 3-D Audio Collection.iso"
-name = "E-mu 3-D Audio Collection"
-art = "art/3d-audio.jpg"
-short = "3-D Audio"
-
-[[disc]]
-iso = "EIV/Producer Series Vol. 6 - Analogia Project (CD 1).iso"
-name = "Analogia Project 1"
-art = "art/analogia.jpg"
-short = "Analogia 1"
-
-[[disc]]
-iso = "EIV/Producer Series Vol. 6 - Analogia Project (CD 2).iso"
-name = "Analogia Project 2"
-art = "art/analogia.jpg"
-short = "Analogia 2"
-
-[[disc]]
-iso = "EIV/Producer Series Vol. 7 - Old World Instruments (CD 1).iso"
-name = "Old World Instruments 1"
-art = "art/old-world.jpg"
-short = "Old World 1"
-
-[[disc]]
-iso = "EIV/Producer Series Vol. 7 - Old World Instruments (CD 2).iso"
-name = "Old World Instruments 2"
-art = "art/old-world.jpg"
-short = "Old World 2"
-
-[[disc]]
-iso = "EIV/Producer Series Vol. 8 - Platinum Phatt (CD 2).iso"
-name = "E-mu Platinum Phatt 2"
-art = "art/platinum-phatt-1.jpg"
-short = "PlatinumPhatt2"
 
 # Left out: Vocal Planet 6 is a data disc with no programs.
 

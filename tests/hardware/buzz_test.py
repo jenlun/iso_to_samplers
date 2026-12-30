@@ -45,7 +45,7 @@ def voice(zones):
 
 def main() -> None:
     d = [d for d in load_discs(ROOT / "discs.toml", Path("/Volumes/Media/Sounds/ISO"), None)
-         if d.name == "Emulator Standards"][0]
+         if d.name == "EIII Vol. 1 Emulator Standards"][0]
     b = [b for b in emu_plan(d, 96) if b.name == "Synths+FX"][0]
     src = units_bank(d, b.units, b.name, [], target="emu")
     alien = [p for p in src.presets if p.name == "Alien Voice"][0]

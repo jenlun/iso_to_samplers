@@ -285,8 +285,10 @@ def load_discs(config: Path, library: Path, only: list[str] | None = None) -> li
         raise ValueError(f"discs.toml: more than one disc named {', '.join(dup)}")
     # By name, so the catalogue and the images run alphabetically whatever
     # order discs.toml lists them in; numbers compare as numbers (Vol. 2 < Vol. 10).
-    discs.sort(key=lambda d: [int(t) if t.isdigit() else t.casefold()
-                              for t in re.split(r"(\d+)", d.name)])
+    # A source listed in in_order keeps the order of discs.toml instead.
+    keep = set(cfg.get("in_order", []))
+    discs.sort(key=lambda d: [] if d.source in keep else
+               [int(t) if t.isdigit() else t.casefold() for t in re.split(r"(\d+)", d.name)])
     return discs
 
 
