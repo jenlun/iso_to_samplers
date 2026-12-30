@@ -41,6 +41,35 @@ def eos_loops(bank) -> None:
     bank.samples = out
 
 
+EDGE = 2   # frames EOS wants silent at each end of a sample
+
+
+def eos_edges(bank) -> None:
+    """Silent first and last frames, as EOS wants them.
+
+    EOS checks that the first two and last two frames of every channel are
+    zero and reports "Mono Start Zero!!" (or End, Left, Right) otherwise
+    (mpc2emu docs/EIII_FORMAT.md; EOS 4.71 writes these guards itself on
+    import). Sample-CD rips start and end on non-zero audio. Where an end
+    is not already silent, EDGE zero frames are added there rather than
+    overwriting the audio, and the loop moves with the start. A copy, so
+    cached source samples are not changed."""
+    out = []
+    for s in bank.samples:
+        fb = 2 * max(1, s.channels)
+        z = bytes(EDGE * fb)
+        head = s.data[:EDGE * fb] != z
+        tail = s.data[-EDGE * fb:] != z
+        if s.bit_depth == 16 and len(s.data) >= EDGE * fb and (head or tail):
+            s = copy.copy(s)
+            s.data = (z if head else b"") + s.data + (z if tail else b"")
+            if head and s.loop_type != LoopType.NO_LOOP:
+                s.loop_start += EDGE
+                s.loop_end += EDGE
+        out.append(s)
+    bank.samples = out
+
+
 def fill_right_fields(data: bytes) -> bytes:
     """A mono sample's right-channel start/end/loop fields, equal to the left's,
     as a bank not made with mpc2emu (EIV/AKWF.dmg) has them. mpc2emu leaves them zero, which EOS reports as "Mono
@@ -90,6 +119,7 @@ def write_bank(b: EmuBank, dest: Path, log: list[str]) -> dict:
         if not bank.presets:
             raise ValueError(f"{b.name}: no presets")
         eos_loops(bank)
+        eos_edges(bank)
         with quiet(log):
             write_e4b(bank, str(dest))
         dest.write_bytes(fill_right_fields(dest.read_bytes()))

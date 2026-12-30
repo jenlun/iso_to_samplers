@@ -43,3 +43,23 @@ def test_a_loop_to_the_last_frame_stays_in_the_sample():
     b, _ = _bank(94)
     eos_loops(b)
     assert _header(b)[1] == 94
+
+
+def test_edges_are_padded_silent_and_the_loop_moves():
+    from isosamp.emu_out import EDGE, eos_edges
+    b, s = _bank(78)
+    s.data = np.full(95, 1000, "<i2").tobytes()
+    eos_edges(b)
+    t = b.samples[0]
+    pcm = np.frombuffer(t.data, "<i2")
+    assert len(pcm) == 95 + 2 * EDGE
+    assert not pcm[:EDGE].any() and not pcm[-EDGE:].any() and pcm[EDGE] == 1000
+    assert (t.loop_start, t.loop_end) == (4 + EDGE, 78 + EDGE)
+    assert len(s.data) == 190                 # the caller's sample is untouched
+
+
+def test_silent_edges_are_left_alone():
+    from isosamp.emu_out import eos_edges
+    b, s = _bank(78)                          # all zeros already
+    eos_edges(b)
+    assert b.samples[0] is s
