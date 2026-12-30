@@ -44,28 +44,54 @@ def eos_loops(bank) -> None:
 EDGE = 2   # frames EOS wants silent at each end of a sample
 
 
+LOOP_HEAD = 6   # frames EOS wants before a loop start
+LOOP_TAIL = 8   # frames after a loop's last frame (EOS asks for 7 to the end)
+
+
 def eos_edges(bank) -> None:
-    """Silent first and last frames, as EOS wants them.
+    """Silent first and last frames, and room around loops, as EOS wants them.
 
     EOS checks that the first two and last two frames of every channel are
     zero and reports "Mono Start Zero!!" (or End, Left, Right) otherwise
     (mpc2emu docs/EIII_FORMAT.md; EOS 4.71 writes these guards itself on
     import). Sample-CD rips start and end on non-zero audio. Where an end
     is not already silent, EDGE zero frames are added there rather than
-    overwriting the audio, and the loop moves with the start. A copy, so
-    cached source samples are not changed."""
+    overwriting the audio.
+
+    A loop must also start 6 frames or more into the sample and end 7 or more
+    before its end (EIII_FORMAT.md). Emulator III samples mostly loop to their
+    last frame; the E6400 lets that pass, EOS 3.0 on an E4K does not. So a
+    loop start too near the beginning gets more silence before it, and a loop
+    end too near the end gets the loop's own continuation after it (the
+    frames the sampler plays next anyway), then the silent frames.
+
+    Runs after eos_loops: the loop's last frame is then loop_end - 1. A copy,
+    so cached source samples are not changed."""
     out = []
     for s in bank.samples:
         fb = 2 * max(1, s.channels)
+        n = len(s.data) // fb
+        if s.bit_depth != 16 or n < EDGE:
+            out.append(s)
+            continue
+        looped = s.loop_type != LoopType.NO_LOOP and 0 <= s.loop_start < s.loop_end <= n
         z = bytes(EDGE * fb)
-        head = s.data[:EDGE * fb] != z
-        tail = s.data[-EDGE * fb:] != z
-        if s.bit_depth == 16 and len(s.data) >= EDGE * fb and (head or tail):
+        pre = EDGE if s.data[:EDGE * fb] != z else 0
+        data = s.data
+        if looped:
+            pre = max(pre, LOOP_HEAD - s.loop_start)
+            last = s.loop_end - 1
+            if n - 1 - last < LOOP_TAIL:
+                loop = data[s.loop_start * fb:(last + 1) * fb]
+                more = (loop * (LOOP_TAIL // max(1, len(loop) // fb) + 1))[:LOOP_TAIL * fb]
+                data = data[:(last + 1) * fb] + more
+        post = EDGE if data[-EDGE * fb:] != z else 0
+        if pre or post or data is not s.data:
             s = copy.copy(s)
-            s.data = (z if head else b"") + s.data + (z if tail else b"")
-            if head and s.loop_type != LoopType.NO_LOOP:
-                s.loop_start += EDGE
-                s.loop_end += EDGE
+            s.data = bytes(pre * fb) + data + bytes(post * fb)
+            if looped:
+                s.loop_start += pre
+                s.loop_end += pre
         out.append(s)
     bank.samples = out
 
@@ -84,6 +110,32 @@ def fill_right_fields(data: bytes) -> bytes:
             continue                          # stereo, or right channel only
         for left in (22, 30, 38, 46):
             b[i + left + 4:i + left + 8] = b[i + left:i + left + 4]
+    return bytes(b)
+
+
+def unlooped_points(data: bytes) -> bytes:
+    """An unlooped sample's loop points 6 frames in from its start and 5 back
+    from its end, as EOS's integrity tool sets them.
+
+    mpc2emu writes them at the first and last frame. EOS reports that on
+    load and its integrity tool moves them (MBIRA NO ROOM test, E6400,
+    2026-12-30: loop start +12 bytes, loop end -10 bytes, nothing else
+    changed but run-time fields). Runs after fill_right_fields, so a mono
+    sample's right fields move with the left ones."""
+    b = bytearray(data)
+    for m in re.finditer(b"E3S1", b):
+        i = m.start() + 8
+        if i + 94 > len(b) or struct.unpack_from("<I", b, i + 22)[0] != 92:
+            continue                          # a table-of-contents entry, not a sample
+        if struct.unpack_from("<H", b, i + 60)[0] & 0x01:
+            continue                          # looped: eos_edges gave it room
+        for ch in (0, 4):
+            start, end = struct.unpack_from("<I", b, i + 22 + ch)[0], \
+                struct.unpack_from("<I", b, i + 30 + ch)[0]
+            if end - start < 2 * 12:
+                continue                      # too short to move them
+            struct.pack_into("<I", b, i + 38 + ch, start + 12)
+            struct.pack_into("<I", b, i + 46 + ch, end - 10)
     return bytes(b)
 
 
@@ -122,7 +174,7 @@ def write_bank(b: EmuBank, dest: Path, log: list[str]) -> dict:
         eos_edges(bank)
         with quiet(log):
             write_e4b(bank, str(dest))
-        dest.write_bytes(fill_right_fields(dest.read_bytes()))
+        dest.write_bytes(unlooped_points(fill_right_fields(dest.read_bytes())))
         how = "converted"
         n_presets, n_samples = len(bank.presets), len(bank.samples)
         presets = [[p.name, getattr(p, "source", "")] for p in bank.presets]

@@ -1,0 +1,136 @@
+# E-mu Emulator III library for an E4K with EOS 3.0, kept apart from the
+# E6400 sets in discs.toml. Build with:
+#
+#   .venv/bin/isosamp --config discs-e4k.toml --images /Volumes/Media/Sounds/Hardware \
+#       --source "E4K EIII" build emu --emu-disk-mb 2048
+#
+# Names and E-mu folder names start with the volume number, so the images,
+# the catalogue and the folders on the E4K run Vol. 1 to Vol. 17. Each disc's
+# grouping and skips are as in discs.toml.
+
+[sources]
+EIII = "E4K EIII"
+
+[[disc]]
+iso = "EIII/Vol. 1 - Emulator Standards.iso"
+name = "Vol. 1 Emulator Standards"
+short = "01 EmuStandards"
+art = "art/emulator-standards.jpg"
+skip = "E-mu Banks 1-44"
+groups = [
+  ["Strings", "Arco|Violin|Strings"],
+  ["Brass", "Brass|Horns|Trombone|Trumpet"],
+  ["Combos", "Dance Club|Sinfonia|OrchestralComp|Rock Party"],
+  ["Drums+Perc", "Cymbal|Gong|Kyodai|Latin|Steel|Drums|Vibes"],
+  ["Choirs", "Choir|Ahs|Oohs"],
+  ["Guitar+Bass", "Guitar|Bass"],
+  ["Synths+FX", "Sound FX|Synth"],
+  ["Keys+Winds", "Piano|Organ|Flautas|Sax"],
+]
+
+[[disc]]
+iso = "EIII/Vol. 2 - More Emulator Standards.iso"
+name = "Vol. 2 More Emulator Standards"
+short = "02 More Emu Stds"
+art = "art/more-emulator-standards.jpg"
+
+[[disc]]
+iso = "EIII/Vol. 3 - Orchestral.iso"
+name = "Vol. 3 E-mu Orchestral"
+short = "03 Orchestral"
+art = "art/emu-orchestral.jpg"
+
+[[disc]]
+iso = "EIII/Vol. 4 - Sound FX.iso"
+name = "Vol. 4 E-mu Sound FX"
+short = "04 Sound FX"
+art = "art/emu-sound-fx.jpg"
+
+[[disc]]
+iso = "EIII/Vol. 5 - World Instruments.iso"
+name = "Vol. 5 E-mu World Instruments"
+short = "05 World Instrs"
+art = "art/emu-world-instruments.jpg"
+
+[[disc]]
+iso = "EIII/Vol. 6 - World PercussionEnsembles.iso"
+name = "Vol. 6 E-mu World Percussion Ensembles"
+short = "06 World Perc"
+art = "art/emu-world-percussion.jpg"
+
+[[disc]]
+iso = "EIII/Vol. 7 - E-mu Classics.iso"
+name = "Vol. 7 E-mu Classics"
+short = "07 E-mu Classics"
+art = "art/emu-classics.jpg"
+skip = "EmuClassic$"
+merge = false
+groups = [
+  ["E-mu Classics", "."],
+]
+
+[[disc]]
+iso = "EIII/Vol. 8 - Vintage.iso"
+name = "Vol. 8 E-mu Vintage"
+short = "08 Vintage"
+art = "art/emu-vintage.jpg"
+
+[[disc]]
+iso = "EIII/Vol. 9 - Psychic Horns.iso"
+name = "Vol. 9 E-mu Psychic Horns"
+short = "09 Psychic Horns"
+art = "art/emu-psychic-horns.jpg"
+
+[[disc]]
+iso = "EIII/Vol. 10 - Elements of Sound 1MB.iso"
+name = "Vol. 10 E-mu Elements of Sound 1MB"
+short = "10 Elements 1MB"
+art = "art/emu-elements-1mb.jpg"
+
+[[disc]]
+iso = "EIII/Vol. 11 - Elements of Sound 2MB.iso"
+name = "Vol. 11 E-mu Elements of Sound 2MB"
+short = "11 Elements 2MB"
+art = "art/emu-elements-2mb.jpg"
+
+[[disc]]
+iso = "EIII/Vol. 12 - ESI-32 150MB Production Soundset 1 & 2 (CD 1).iso"
+name = "Vol. 12 ESI-32 Production Soundset 1"
+short = "12 ESI ProdSet 1"
+art = "art/esi32-production.jpg"
+
+[[disc]]
+iso = "EIII/Vol. 12 - ESI-32 150MB Production Soundset 1 & 2 (CD 2).iso"
+name = "Vol. 12 ESI-32 Production Soundset 2"
+short = "12 ESI ProdSet 2"
+art = "art/esi32-production.jpg"
+
+[[disc]]
+iso = "EIII/Vol. 13 - Dance 2000.iso"
+name = "Vol. 13 E-mu Dance 2000"
+short = "13 Dance 2000"
+art = "art/emu-dance-2000.jpg"
+
+[[disc]]
+iso = "EIII/Vol. 14 - ESI-32 General Midi Collection.iso"
+name = "Vol. 14 ESI-32 General MIDI Collection"
+short = "14 ESI GM Coll"
+art = "art/esi32-gm.jpg"
+
+[[disc]]
+iso = "EIII/Vol. 15 - Bass Collection (Dan Dean Productions).iso"
+name = "Vol. 15 Dan Dean Bass Collection"
+short = "15 Dan Dean Bass"
+art = "art/dan-dean-bass.jpg"
+
+[[disc]]
+iso = "EIII/Vol. 16 - Twenty Six Studio Drum Kits and Percussion ESI-32 (aka Ditto Drums).iso"
+name = "Vol. 16 Twenty Six Studio Drum Kits (Ditto Drums)"
+short = "16 Ditto Drums"
+art = "art/ditto-drums.jpg"
+
+[[disc]]
+iso = "EIII/Vol. 17 - Heavy Guitars.iso"
+name = "Vol. 17 E-mu Heavy Guitars"
+short = "17 Heavy Guitars"
+art = "art/emu-heavy-guitars.jpg"

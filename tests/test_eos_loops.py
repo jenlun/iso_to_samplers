@@ -61,5 +61,39 @@ def test_edges_are_padded_silent_and_the_loop_moves():
 def test_silent_edges_are_left_alone():
     from isosamp.emu_out import eos_edges
     b, s = _bank(78)                          # all zeros already
+    s.loop_start = 10                         # and room around the loop
     eos_edges(b)
     assert b.samples[0] is s
+
+
+def test_a_loop_to_the_last_frame_gets_room_after_it():
+    from isosamp.emu_out import EDGE, LOOP_HEAD, LOOP_TAIL, eos_edges
+    b, s = _bank(94)                          # loop 4..94, the last frame
+    s.data = np.arange(1, 96, dtype="<i2").tobytes()
+    eos_loops(b)                              # loop_end 95: last loop frame 94
+    eos_edges(b)
+    t = b.samples[0]
+    pcm = np.frombuffer(t.data, "<i2")
+    pre = LOOP_HEAD - 4
+    assert (t.loop_start, t.loop_end) == (4 + pre, 95 + pre)
+    assert not pcm[:pre].any() and not pcm[-EDGE:].any()
+    last = t.loop_end - 1
+    assert len(pcm) - 1 - last >= 7           # EOS: 7 frames to the end
+    # after the loop's last frame comes the loop's start again
+    assert list(pcm[last + 1:last + 1 + LOOP_TAIL]) == list(pcm[t.loop_start:t.loop_start + LOOP_TAIL])
+    _header(b)                                # still writes
+
+
+def test_unlooped_loop_points_move_in_as_eos_sets_them():
+    from isosamp.emu_out import unlooped_points
+    b, s = _bank(78)
+    s.loop_type = LoopType.NO_LOOP
+    with tempfile.TemporaryDirectory() as d:
+        p = Path(d) / "t.e4b"
+        write_e4b(b, str(p))
+        raw = unlooped_points(fill_right_fields(p.read_bytes()))
+    i = [k for k in range(len(raw)) if raw[k:k + 4] == b"E3S1"
+         and struct.unpack_from("<I", raw, k + 30)[0] == 92][0] + 8
+    start, end, ls, le = (struct.unpack_from("<I", raw, i + o)[0] for o in (22, 30, 38, 46))
+    assert (ls - start, end - le) == (12, 10)          # 6 frames in, 5 back
+    assert struct.unpack_from("<2I", raw, i + 42) == (ls, le)   # right fields too
